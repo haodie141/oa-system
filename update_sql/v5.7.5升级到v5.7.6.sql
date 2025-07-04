@@ -34,4 +34,4 @@ UPDATE `oa_admin_rule` SET `pid` = 10, `src` = 'disk/index/sharelist', `title` =
 
 UPDATE `oa_admin_rule` SET `pid` = 386, `src` = 'disk/index/add_group', `title` = '新建/编辑', `name` = '共享空间', `module` = 'disk', `icon` = '', `menu` = 2, `sort` = 1, `status` = 1, `create_time` = 0, `update_time` = 0 WHERE `id` = 387;
 
-UPDATE .`oa_admin_rule` SET `pid` = 386, `src` = 'disk/index/del_group', `title` = '删除', `name` = '共享空间', `module` = 'disk', `icon` = '', `menu` = 2, `sort` = 1, `status` = 1, `create_time` = 0, `update_time` = 0 WHERE `id` = 388;
+UPDATE `oa_admin_rule` SET `pid` = 386, `src` = 'disk/index/del_group', `title` = '删除', `name` = '共享空间', `module` = 'disk', `icon` = '', `menu` = 2, `sort` = 1, `status` = 1, `create_time` = 0, `update_time` = 0 WHERE `id` = 388;

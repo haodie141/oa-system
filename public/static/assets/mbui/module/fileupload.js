@@ -5,49 +5,57 @@ mbui.define(['layer'], function (exports) {
 		const i = Math.floor(Math.log(bytes) / Math.log(1024));
 		return (bytes / Math.pow(1024, i)).toFixed(2) + ' ' + sizes[i];
 	}
+	function generateUniqueID(length) {
+	  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+	  let id = '';
+	  while (id.length < length) {
+		id += chars.charAt(Math.floor(Math.random() * chars.length));
+	  }
+	  return id;
+	}
 	var layer = mbui.layer;
-	var fileUpload = function () {
-		this.config = {
-			uploadBtn: "#uploadBtn",
-			uploadBox: "#uploadBox",
-			url: "/api/index/upload",
-			accept: "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,.csv,image/*,text/plain,video/*,audio/*,application/x-zip-compressed",
-			onlyImage: false,
-			template:function(data){
-				let exts = ['jpg', 'png', 'gif', 'jpeg'];
-				let filesize = bytesToSize(data.filesize);
-				let fileshow='<div class="mbui-file-icon"><i class="iconfont icon-weizhigeshi"></i></div>';
-				if(exts.includes(data.fileext)){
-					fileshow='<div class="mbui-file-icon file-img"><img src="'+data.filepath+'" alt="'+data.name+'"></div>';
-				}
-				return `<div class="mbui-file-div" data-id="${data.id}">
-							${fileshow}
-							<div class="mbui-file-info">
-								<div class="mbui-file-name line-limit-1">${data.name}</div>
-								<div class="mbui-file-size">${filesize}，刚刚</div>
-							</div>
-							<div class="mbui-file-del"><i class="iconfont icon-cuowukongxin"></i></div>
-						</div>`;
-			},
-			ajaxUpload:null
-		};
-		this.loaded = 0;
+	var config = {
+		uploadBtn: "uploadBtn",
+		uploadBox: "uploadBox",
+		url: "/api/index/upload",
+		accept: "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,.csv,image/*,text/plain,video/*,audio/*,application/x-zip-compressed",
+		onlyImage: false,
+		more:true,
+		template:function(data){
+			let exts = ['jpg', 'png', 'gif', 'jpeg'];
+			let filesize = bytesToSize(data.filesize);
+			let fileshow='<div class="mbui-file-icon"><i class="iconfont icon-weizhigeshi"></i></div>';
+			if(exts.includes(data.fileext)){
+				fileshow='<div class="mbui-file-icon file-img"><img src="'+data.filepath+'" alt="'+data.name+'"></div>';
+			}
+			return `<div class="mbui-file-div" data-id="${data.id}">
+						${fileshow}
+						<div class="mbui-file-info">
+							<div class="mbui-file-name line-limit-1">${data.name}</div>
+							<div class="mbui-file-size">${filesize}，刚刚</div>
+						</div>
+						<div class="mbui-file-del"><i class="iconfont icon-cuowukongxin"></i></div>
+					</div>`;
+		},
+		ajaxUpload:null,
+		loaded:0
 	};
 	// 初始化
-	fileUpload.prototype.init = function (options) {
-		var that = this,timestamp = Date.now();
-		$.extend(true, that.config, options);
-		if(that.config.onlyImage){
-			that.config.accept = "image/jpeg,image/png,image/bmp";
+	var fileUpload = function (options) {
+		var timestamp = generateUniqueID(10);
+		var settings = $.extend({}, config, options);
+		//$.extend(true, that.config, options);
+		if(settings.onlyImage){
+			settings.accept = "image/jpeg,image/png,image/bmp";
 		}
-		var uploadBtn = $(that.config.uploadBtn),uploadBox = $(that.config.uploadBox),fileInput = 'fileInput_'+timestamp;		
-		uploadBox.append('<input id="'+fileInput+'" type="file" multiple="" accept="'+that.config.accept+'" style="display:none;">');
+		var uploadBtn = $('#'+settings.uploadBtn),uploadBox = $('#'+settings.uploadBox),fileInput = 'fileInput_'+timestamp;		
+		uploadBox.append('<input id="'+fileInput+'" type="file" multiple="" accept="'+settings.accept+'" style="display:none;">');
 		
 		//点击上传
 		uploadBtn.click(function() {
 			let newtimestamp = Date.now();
-			$('#'+fileInput).replaceWith($('<input type="file" id="'+fileInput+'" style="display:none;" multiple accept="'+that.config.accept+'">'));
-			if(that.loaded == 0){
+			$('#'+fileInput).replaceWith($('<input type="file" id="'+fileInput+'" style="display:none;" multiple accept="'+settings.accept+'">'));
+			if(settings.loaded == 0){
 				$('#'+fileInput).click();
 			}			
 		});
@@ -77,30 +85,34 @@ mbui.define(['layer'], function (exports) {
 			  formData.append('file', file);      
 			  // 发送文件到服务器
 			  $.ajax({
-				url: that.config.url,
+				url: settings.url,
 				type: 'POST',
 				data: formData,
 				processData: false,
 				contentType: false,
 				beforeSend: function () {
 				// 显示加载按钮
-					that.loaded = 1;
+					settings.loaded = 1;
 					layer.loading('文件上传中...');
 				},
 				complete:function(){
-					that.loaded = 0;
+					settings.loaded = 0;
 					setTimeout(function(){
 						layer.closeAll();
 					},500)					
 				},
 				success: function(res) {
 					if(res.code==0){
-						if(typeof(that.config.ajaxUpload) == "undefined" || that.config.ajaxUpload==null){
-							var listItem = that.config.template(res.data);
+						if(typeof(settings.ajaxUpload) == "undefined" || settings.ajaxUpload==null){
+							var listItem = settings.template(res.data);
+							console.log(uploadBox.attr('id'));
+							if(settings.more==false){
+								uploadBox.find('.mbui-file-div').remove();
+							}
 							uploadBox.append(listItem);
 						}
 						else{
-							 that.config.ajaxUpload(res);
+							 settings.ajaxUpload(res);
 						}
 						fileValue();
 					}
@@ -128,9 +140,8 @@ mbui.define(['layer'], function (exports) {
 			layer.msg('企业微信不支持下载文件附件<br>请到PC端下载查看');
 		}
 	});
-	// 导出loadData模块
+	// 导出fileUpload模块
 	exports('fileupload', function (options) {
-		var fileupload = new fileUpload();
-		fileupload.init(options);
+		return new fileUpload(options);
 	});
 });

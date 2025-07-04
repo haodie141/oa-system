@@ -380,6 +380,18 @@ layui.define(['tool'], function (exports) {
 						height: '407',
 						cols: [cols]
 					});
+					//请求分类
+					if(settings.cate_url){
+						tool.get(settings.cate_url,{},function(res){
+							let cate='';
+							for(let b=0; b<res.data.length;b++){
+								cate+='<option value="'+res.data[b].id+'">'+res.data[b].title+'</option>';
+							}
+							$('#pickerBox'+pickerIndex).find('.table_cate_id').append(cate);
+							form.render('select');
+						})
+					}
+					form.render();
 					//搜索提交
 					form.on('submit(picker)', function (data) {
 						let maps = $.extend({}, settings.where, data.field);

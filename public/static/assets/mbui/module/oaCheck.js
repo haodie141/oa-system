@@ -7,7 +7,19 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 		"checkBox":"checkBox",//审核容器id
 		"check_name": "",//审核类型标识
 		"check_btn":1,//是否显示提交审核按钮
-		"checking_btn":''//待审核状态下添加的按钮
+		"checking_btn":'',//待审核状态下添加的按钮
+		"check_ok":function(){
+			//审核通过的执行函数
+		},
+		"check_no":function(){
+			//审核拒绝的执行函数
+		},
+		"check_back":function(){
+			//撤回的执行函数
+		},
+		"check_reversed":function(){
+			//反确认的执行函数
+		}
 	};
 	const obj = {
 		loading:false,
@@ -31,7 +43,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 			let tem =`
 				<div class="mbui-form-line">
 					<label class="mbui-form-label">审批人</label>
-					<input type="text" name="check_uames" value="" placeholder="请选择审批人" data-verify="required" data-errortips="请选择审批人" class="mbui-form-input picker-admin" readonly><input type="text" name="check_uids" value="" readonly style="display:none;">
+					<input type="text" name="check_uames" value="" placeholder="请选择审批人" data-verify="required" data-errortips="请选择审批人" class="mbui-form-input" readonly><input type="text" name="check_uids" value="" readonly style="display:none;">
 				</div>
 			`;
 			return tem;
@@ -60,7 +72,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 			let tem =`
 				<div class="mbui-form-line" style="${detail.is_copy==0?'display:none':''}">
 					<label class="mbui-form-label">抄 送 人</label>
-					<input class="mbui-form-input picker-admin" name="check_copy_unames" value="" readonly placeholder="请选择" placeholder="请选择审批通过后的抄送人" data-type="2">
+					<input class="mbui-form-input" name="check_copy_unames" value="" readonly placeholder="请选择" placeholder="请选择审批通过后的抄送人" data-type="2">
 					<input type="text" name="check_copy_uids" value="" readonly style="display:none;">
 				</div>
 			`;
@@ -392,8 +404,8 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							checkBox.append(me.checkTemplate(e.data));
 							//附件上传
 							fileupload({
-								uploadBtn: "#uploadBtnCheck",
-								uploadBox: "#uploadBoxCheck"
+								uploadBtn: "uploadBtnCheck",
+								uploadBox: "uploadBoxCheck"
 							});							
 						}
 						//提交审批
@@ -437,6 +449,8 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				}
 				if(check_type == 1){
 					$('#checkTR').html(me.uidsTemplate());
+					checkBox.find('[name="check_uames"]').addClass('picker-admin');
+					checkBox.find('[name="check_copy_unames"]').addClass('picker-admin');
 				}
 				$.ajax({
 					url: "/api/check/get_flow_users",
@@ -541,7 +555,13 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							},
 							success: function (e) {
 								layer.msg(e.msg);
-								if (e.code == 0) {	
+								if (e.code == 0) {
+									if(e.data.check_status==2 && typeof me.sets.check_ok ==='function'){
+										me.sets.check_ok(e);
+									}
+									if(e.data.check_status==3 && typeof me.sets.check_no ==='function'){
+										me.sets.check_no(e);
+									}
 									tool.reload(1000);
 								}
 							}
@@ -567,7 +587,10 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							},
 							success: function (e) {
 								layer.msg(e.msg);
-								if (e.code == 0) {	
+								if (e.code == 0) {
+									if(e.data.check_status==4 && typeof me.sets.check_back ==='function'){
+										me.sets.check_back(e);
+									}
 									tool.reload(1000);
 								}
 							}
@@ -593,7 +616,10 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							},
 							success: function (e) {
 								layer.msg(e.msg);
-								if (e.code == 0) {	
+								if (e.code == 0) {
+									if(e.data.check_status==0 && typeof me.sets.check_reversed ==='function'){
+										me.sets.check_reversed(e);
+									}									
 									tool.reload(1000);
 								}
 							}
