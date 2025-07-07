@@ -234,6 +234,9 @@ class Check extends BaseController
 					}
 				})
 				->select()->toArray();
+			foreach ($flow as $k => &$v) {
+				$v['is_copy'] = $flow_cate['is_copy'];
+			}
 			return to_assign(0, '', $flow);
 		}
 		$check_table = $flow_cate['check_table'];

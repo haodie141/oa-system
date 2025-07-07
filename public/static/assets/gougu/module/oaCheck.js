@@ -123,7 +123,7 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 					<table class="layui-table layui-table-form">
 						${me.flowTemplate(flow)}
 						<tr id="checkTR">${me.uidsTemplate()}</tr>
-						${me.copyTemplate(flow)}
+						${me.copyTemplate(flow[0])}
 					</table>
 				</form>
 			`;
@@ -307,7 +307,7 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 						<input type="hidden" name="check_role" value="${detail.step.check_role}">
 						${detail.is_checker==1?btnCheck:''}
 						${detail.is_creater==1 && detail.is_back==1 && (detail.check_status==1 || detail.check_status==3)?btnBack:''}
-						${detail.is_reversed == 1 && me.sets.check_reversed ==='function' && detail.check_status==2?btnCheckBack:''}	
+						${detail.is_reversed == 1 && typeof me.sets.check_reversed ==='function' && detail.check_status==2?btnCheckBack:''}	
 						${detail.is_export == 1 && detail.check_status==2?btnExport:''}					
 					</div>
 				</form>

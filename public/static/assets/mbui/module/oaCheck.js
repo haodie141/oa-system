@@ -126,7 +126,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 					<div class="bg-white">
 						${me.flowTemplate(flow)}
 						<div id="checkTR">${me.uidsTemplate()}</div>
-						${me.copyTemplate(flow)}
+						${me.copyTemplate(flow[0])}
 					</div>
 				</form>
 			`;
@@ -327,7 +327,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 						<input type="hidden" name="check_role" value="${detail.step.check_role}">
 						${detail.is_checker==1?btnCheck:''}
 						${detail.is_creater==1 && detail.is_back==1 && (detail.check_status==1 || detail.check_status==3)?btnBack:''}
-						${detail.is_reversed == 1 && detail.check_status==2?btnCheckBack:''}						
+						${detail.is_reversed == 1 && typeof me.sets.check_reversed ==='function' && detail.check_status==2?btnCheckBack:''}	
 					</div>
 				</form>
 			`;
