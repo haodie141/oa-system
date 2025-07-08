@@ -4,7 +4,7 @@
 
 ### ✅ 相关链接
 - 系统地址：https://www.gougucms.com/home/pages/detail/s/gouguoa.html
-- 文档地址：[https://blog.gougucms.com/home/book/detail/bid/3.html](https://blog.gougucms.com/home/book/detail/bid/3.html)
+- 文档地址：https://blog.gouguoa.com/home/book/detail/bid/3.html
 - 项目会不定时进行更新，建议⭐star⭐和👁️watch👁️一份。
 
 ### ⭕ 同系列开源项目
@@ -162,7 +162,7 @@ composer config -g repos.packagist composer https://mirrors.aliyun.com/composer/
 
     比如：伪静态配置，网站的访问入口是否绑定`public`目录，放配置文件的目录是否有可写权限，放缓存的目录是否有可写权限，数据库连接确认无误等。
 
-    开启`debug`的方式请查看链接：https://blog.gougucms.com/home/book/detail/bid/3/id/77.html
+    开启`debug`的方式请查看链接：https://blog.gouguoa.com/home/book/detail/bid/3/id/77.html
 
     开启`debug`后，看具体的报错信息，然后沿着这些思路去一个个排查基本解决90%的问题。
 

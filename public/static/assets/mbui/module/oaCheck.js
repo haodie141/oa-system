@@ -460,6 +460,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 						if (e.code == 0) {
 							var flow_li='',flow_idx=0;
 							var flow_data = e.data.flow_data;
+							checkBox.find('[name="check_copy_unames"]').addClass('picker-admin');
 							if(e.data.copy_uids && e.data.copy_uids !='' && me.sets.check_copy==1){
 								checkBox.find('[name="check_copy_unames"]').val(e.data.copy_unames);
 								checkBox.find('[name="check_copy_uids"]').val(e.data.copy_uids.split(','));
