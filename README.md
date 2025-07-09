@@ -1,6 +1,6 @@
 ## 📐 勾股OA5.0
 
-![勾股OA](https://oa.gougucms.com/storage/image/slogo.jpg)
+![勾股OA](https://oss.gouguoa.com/oss/slogo.jpg)
 
 ### ✅ 相关链接
 - 系统地址：https://www.gougucms.com/home/pages/detail/s/gouguoa.html
@@ -54,7 +54,7 @@ BOSS角色：suhaizhen     123456
 
 系统后台集成了主流的通用功能，如：登录验证、系统配置、操作日志管理、角色权限、职位职称、数据权限、功能菜单、模块管理、关键字管理、文件上传、数据备份/还原、基础数据、审批流程、员工管理、消息通知、企业公告、知识文章、办公审批、日常办公、财务管理、客户管理、合同管理、项目管理、任务管理等。更多的个性化功能可以基于当前系统便捷做二次开发。
 
-![输入图片说明](https://oa.gougucms.com/storage/image/gouguoa2.0.png)
+![输入图片说明](https://oss.gouguoa.com/oss/gouguoa2.0.png)
 
 
 ### 📚 安装教程
@@ -182,8 +182,8 @@ composer config -g repos.packagist composer https://mirrors.aliyun.com/composer/
 
 |页面截图      |    部分截图|
 | :--------: | :--------:|
-| ![功能导图](https://oa.gougucms.com/storage/image/oa4.png "功能导图")|![功能导图](https://oa.gougucms.com/storage/image/oa1.png "功能导图")|
-|![功能导图](https://oa.gougucms.com/storage/image/oa2.png "功能导图")|![功能导图](https://oa.gougucms.com/storage/image/oa3.png "功能导图")|
+| ![功能导图](https://oss.gouguoa.com/oss/oa4.png "功能导图")|![功能导图](https://oss.gouguoa.com/oss/oa1.png "功能导图")|
+|![功能导图](https://oss.gouguoa.com/oss/oa2.png "功能导图")|![功能导图](https://oss.gouguoa.com/oss/oa3.png "功能导图")|
 
 ### ⭐ 开源助力
 
@@ -196,9 +196,4 @@ composer config -g repos.packagist composer https://mirrors.aliyun.com/composer/
 ### 👍 支持我们
 
 - If the project is very helpful to you, you can buy the author a cup of coffee☕.
-- 如果这个项目对您有帮助，可以请作者喝杯咖啡哟☕
-
-|支付宝      |    微信|
-| :--------: | :--------:|
-| <img src="https://www.gougucms.com/static/home/images/zfb.png" width="300"  align=center />|<img src="https://www.gougucms.com/static/home/images/wx.png" width="300"  align=center />|
-
+- 如果这个项目对您有帮助，可以请作者喝杯咖啡哟☕（👇👇👇点击下面的捐赠支持我们👇👇👇）
