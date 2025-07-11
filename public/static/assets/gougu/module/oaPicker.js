@@ -508,7 +508,8 @@ layui.define(['tool'], function (exports) {
 			map = {};
 		}
 		else{
-			map = JSON.parse(where);
+			const jsonStr = where.replace(/(\w+):/g, '"$1":').replace(/'/g, '"'); 
+			map = JSON.parse(jsonStr);
 		}
 		let callback = function(data){
 			for ( var i = 0; i <data.length; i++){
