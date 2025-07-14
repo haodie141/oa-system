@@ -240,7 +240,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				flowHtml+= '<div class="flow-flexbox check-item flow-flex-row '+sortClass+'" id="flow'+f+'">'+iconStatus+'<div class="check-item-name">'+check_types+checkUser+'</div>'+strStatus+iconRight+'</div>';
 			}			
 			
-			let checkCopy=`<div class="mbui-list">
+			let checkCopy=`<div class="mbui-list" style="${detail.is_copy==0?'display:none':''}">
 								<div class="mbui-list-bd">抄 送 人</div>
 								<div class="mbui-list-ft">
 									${detail.copy_unames}
@@ -303,7 +303,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							${detail.check_unames}
 						</div>
 					</div>
-					${(me.sets.check_copy == 1&&detail.check_copy_uids!='') ? checkCopy : ""}					
+					${checkCopy}					
 					<div class="bg-white">
 						<div class="padding-12 border-top">
 							<span class="f16 mbui-text-gray">审批流</span>
@@ -388,7 +388,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				type:'get',
 				data:{check_name:me.sets.check_name,action_id:action_id,flow_id:check_flow_id},
 				success: function (e) {
-					if (e.code == 0) {
+					if (e.code == 0 && e.data.length>0) {
 						if(check_status==0){
 							if(action_id==0){
 								checkBox.append(me.createTemplate(e.data));
@@ -461,7 +461,7 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 							var flow_li='',flow_idx=0;
 							var flow_data = e.data.flow_data;
 							checkBox.find('[name="check_copy_unames"]').addClass('picker-admin');
-							if(e.data.copy_uids && e.data.copy_uids !='' && me.sets.check_copy==1){
+							if(e.data.copy_uids && e.data.copy_uids !=''){
 								checkBox.find('[name="check_copy_unames"]').val(e.data.copy_unames);
 								checkBox.find('[name="check_copy_uids"]').val(e.data.copy_uids.split(','));
 							}
