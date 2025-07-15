@@ -459,7 +459,10 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 											</div>\
 										</li>';
 									}
-								}							
+								}
+								if(flow_li==''){
+									flow_li='<span style="color:#999;">审批流程错误，请联系管理员设置</span>';
+								}								
 								formHtml = '<td class="layui-td-gray-2">审批流</td>\
 											<td>\
 												<ul id="flowList" class="layui-timeline">'+flow_li+'</ul>\

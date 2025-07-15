@@ -499,7 +499,10 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 										}
 										flow_li+='<div class="mbui-steps-item">第'+flow_idx+'级审批『'+check_role+'』'+check_types+'<small>'+user_li+'</small></div>';
 									}
-								}							
+								}
+								if(flow_li==''){
+									flow_li='<span style="color:#999;">审批流程错误，请联系管理员设置</span>';
+								}
 								formHtml = '<div class="mbui-form-line">\
 												<label class="mbui-form-label">审批流</label>\
 												<ul id="flowList" class="mbui-form-input mbui-steps">'+flow_li+'</ul>\
