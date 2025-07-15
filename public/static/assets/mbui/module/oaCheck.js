@@ -388,9 +388,9 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				type:'get',
 				data:{check_name:me.sets.check_name,action_id:action_id,flow_id:check_flow_id},
 				success: function (e) {
-					if (e.code == 0 && e.data.length>0) {
+					if (e.code == 0) {
 						if(check_status==0){
-							if(action_id==0){
+							if(action_id==0  && e.data.length>0){
 								checkBox.append(me.createTemplate(e.data));
 							}
 							else{
