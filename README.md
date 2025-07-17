@@ -198,4 +198,4 @@ composer config -g repos.packagist composer https://mirrors.aliyun.com/composer/
 ### 👍 支持我们
 - 商务合作、定制服务，请搜索微信号：hdm588，添加微信咨询了解🤝。
 - If the project is very helpful to you, you can buy the author a cup of coffee☕.
-如果这个项目对您有帮助，可以请作者喝杯咖啡哟☕（👇👇👇点击下面的捐赠支持我们👇👇👇）
+- 如果这个项目对您有帮助，可以请作者喝杯咖啡哟☕（👇👇👇点击下面的捐赠支持我们👇👇👇）
