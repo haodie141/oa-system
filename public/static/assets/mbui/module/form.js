@@ -40,7 +40,8 @@ mbui.define(['layer'], function (exports) {
 					}
 				},
 				identity: function (value) {
-					var EXP = /(^\d{15}$)|(^\d{17}(x|X|\d)$)/;
+					//var EXP = /(^\d{15}$)|(^\d{17}(x|X|\d)$)/;
+					var EXP = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}(\d|X|x)$/;
 					if (value && !EXP.test(value)) {
 						return '身份证号格式不正确';
 					}

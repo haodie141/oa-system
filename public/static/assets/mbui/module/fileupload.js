@@ -54,7 +54,7 @@ mbui.define(['layer'], function (exports) {
 		//点击上传
 		uploadBtn.click(function() {
 			let newtimestamp = Date.now();
-			$('#'+fileInput).replaceWith($('<input type="file" id="'+fileInput+'" style="display:none;" multiple accept="'+settings.accept+'">'));
+			$('#'+fileInput).replaceWith($('<input type="file" id="'+fileInput+'" style="display:none;" multiple="" accept="'+settings.accept+'">'));
 			if(settings.loaded == 0){
 				$('#'+fileInput).click();
 			}			
@@ -79,49 +79,60 @@ mbui.define(['layer'], function (exports) {
 		//附件上传
 		uploadBox.on('change','#'+fileInput,function() {
 			var fileInput = $(this)[0];
-			var file = fileInput.files[0];
-			if (file) {
-			  var formData = new FormData();
-			  formData.append('file', file);      
-			  // 发送文件到服务器
-			  $.ajax({
-				url: settings.url,
-				type: 'POST',
-				data: formData,
-				processData: false,
-				contentType: false,
-				beforeSend: function () {
-				// 显示加载按钮
-					settings.loaded = 1;
-					layer.loading('文件上传中...');
-				},
-				complete:function(){
-					settings.loaded = 0;
-					setTimeout(function(){
+			var files = fileInput.files;
+			console.log(files);
+			//return false;
+			if (files) {
+				// 将文件列表转为数组
+				const filesArray = Array.from(files); 
+				// 使用递归方式逐个上传到服务器
+				function uploadNextFile(index) {
+					if (index >= filesArray.length) {
+						settings.loaded = 0;
 						layer.closeAll();
-					},500)					
-				},
-				success: function(res) {
-					if(res.code==0){
-						if(typeof(settings.ajaxUpload) == "undefined" || settings.ajaxUpload==null){
-							var listItem = settings.template(res.data);
-							console.log(uploadBox.attr('id'));
-							if(settings.more==false){
-								uploadBox.find('.mbui-file-div').remove();
-							}
-							uploadBox.append(listItem);
-						}
-						else{
-							 settings.ajaxUpload(res);
-						}
-						fileValue();
+						return;
 					}
-				},
-				error: function(xhr, status, error) {
-				  console.log('文件上传失败');
-				  console.log('错误信息：', error);
+					const file = filesArray[index];
+					const formData = new FormData();
+					formData.append('file', file);
+					$.ajax({
+						url: settings.url,
+						type: 'POST',
+						data: formData,
+						processData: false,
+						contentType: false,
+						beforeSend: function () {
+						// 显示加载按钮
+							settings.loaded = 1;
+							layer.loading('文件上传中...');
+						},
+						complete:function(){
+							uploadNextFile(index + 1); // 成功后上传下一个
+						},
+						success: function(res) {
+							if(res.code==0){
+								if(typeof(settings.ajaxUpload) == "undefined" || settings.ajaxUpload==null){
+									var listItem = settings.template(res.data);
+									console.log(index);
+									if(settings.more==false){
+										uploadBox.find('.mbui-file-div').remove();
+									}
+									uploadBox.append(listItem);
+								}
+								else{
+									 settings.ajaxUpload(res);
+								}
+								fileValue();
+							}
+						},
+						error: function(xhr, status, error) {
+							console.log('文件上传失败');
+							console.log('错误信息：', error);
+						}
+					});
 				}
-			  });
+				// 开始上传第一个文件
+				uploadNextFile(0);
 			} else {
 			  console.log('请选择要上传的文件');
 			}
