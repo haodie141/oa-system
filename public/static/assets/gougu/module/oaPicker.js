@@ -97,6 +97,12 @@ layui.define(['tool'], function (exports) {
 			url:'/project/api/get_task',
 			area: ['800px', '568px'],
 			cols:[{field:'id',width:90,title:'序号',align:'center'},{ field:'title',title:'任务主题'},{field:'project',width:240,title:'关联项目'}]
+		},
+		'loan':{
+			title:'选择借支冲抵',
+			url:'/finance/api/get_loan',
+			area: ['800px', '568px'],
+			cols:[{field: 'id',width: 80,title:'序号',align:'center'},{field:'cost',title:'借款金额(元)',width: 100},{field:'un_balance_cost',title:'未冲账金额(元)',width: 110},{field:'balance_cost',title:'已冲账金额(元)',width: 110},{field:'title',title:'借支主题',minWidth:200}]
 		}
 	}
 

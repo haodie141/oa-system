@@ -934,7 +934,7 @@ function file_card($file,$view=''){
 	if(in_array($file['fileext'], $office)){
 		$type_icon = 'icon-shenbao';
 		$ext = 'office';
-		$type = 2;
+		$type = 1;
 	}	
 	
 	if(empty($view)){

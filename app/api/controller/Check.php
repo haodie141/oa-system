@@ -472,7 +472,7 @@ class Check extends BaseController
 							'from_uid'=>$detail['admin_id'],//发送人
 							'to_uids'=>$param['check_uids'],//接收人
 							'template_id'=>$flow_cate['template_id'],//消息模板ID
-							'template_field'=>'0',//消息模板字段
+							'template_field'=>'0',//消息模板字段，审批中
 							'content'=>[ //消息内容
 								'create_time'=>date('Y-m-d H:i:s',$detail['create_time']),
 								'action_id'=>$action_id,
@@ -488,7 +488,7 @@ class Check extends BaseController
 							'from_uid'=>$this->uid,//发送人
 							'to_uids'=>$detail['admin_id'],//接收人
 							'template_id'=>$flow_cate['template_id'],//消息模板ID
-							'template_field'=>'1',//消息模板字段
+							'template_field'=>'1',//消息模板字段,审核通过
 							'content'=>[ //消息内容
 								'create_time'=>date('Y-m-d H:i:s',$detail['create_time']),
 								'action_id'=>$action_id,
@@ -496,6 +496,21 @@ class Check extends BaseController
 							]
 						];
 						event('SendMessage',$msg);
+						
+						if(!empty($detail['check_copy_uids'])){
+							$msgs=[
+								'from_uid'=>$detail['admin_id'],//发送人
+								'to_uids'=>$detail['check_copy_uids'],//接收人
+								'template_id'=>$flow_cate['template_id'],//消息模板ID
+								'template_field'=>'3',//消息模板字段，审核通过抄送人接收
+								'content'=>[ //消息内容
+									'create_time'=>date('Y-m-d H:i:s',$detail['create_time']),
+									'action_id'=>$action_id,
+									'title' => $subject
+								]
+							];
+							event('SendMessage',$msgs);
+						}
 					}
 				}
 				return to_assign(0,'操作成功',['check_status'=>$param['check_status']]);
@@ -559,7 +574,7 @@ class Check extends BaseController
 						'from_uid'=>$this->uid,//发送人
 						'to_uids'=>$detail['admin_id'],//接收人
 						'template_id'=>$flow_cate['template_id'],//消息模板ID
-						'template_field'=>'2',//消息模板字段
+						'template_field'=>'2',//消息模板字段，审核拒绝
 						'content'=>[ //消息内容
 							'create_time'=>date('Y-m-d H:i:s',$detail['create_time']),
 							'action_id'=>$detail['id'],
