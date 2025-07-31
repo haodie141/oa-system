@@ -390,9 +390,16 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				success: function (e) {
 					if (e.code == 0) {
 						if(check_status==0){
-							if(action_id==0  && e.data.length>0){
-								checkBox.append(me.createTemplate(e.data));
-							}
+							if(e.data.length>0){
+									checkBox.append(me.createTemplate(e.data));
+								}
+								else{
+									let none = '<div class="mbui-group-title">审批操作</div><div class="mbui-form-line">\
+										<label class="mbui-form-label">审批流程</label>\
+										<input type="text" name="flow_id" value="" placeholder="未设置审批流程，请联系管理员设置" data-verify="required" data-errortips="未设置审批流程，请联系管理员设置" class="mbui-form-input" readonly>\
+									</div>';
+									checkBox.append(none);
+								}
 							else{
 								checkBox.append(me.initTemplate(e.data));
 							}

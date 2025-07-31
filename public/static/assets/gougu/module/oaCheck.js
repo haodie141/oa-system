@@ -372,7 +372,19 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 					if (e.code == 0) {
 						if(check_status==0){
 							if(action_id==0){
-								checkBox.append(me.createTemplate(e.data));
+								if(e.data.length>0){
+									checkBox.append(me.createTemplate(e.data));
+								}
+								else{
+									let none = '<h3 class="pb-2">审批操作</h3>\
+												<table class="layui-table layui-table-form">\
+												<tr>\
+												<td class="layui-td-gray-2">审批流程<font>*</font></td>\
+												<td><input type="text" name="flow_id" value="" autocomplete="off" placeholder="未设置审批流程，请联系管理员设置" lay-verify="required" lay-reqtext="未设置审批流程，请联系管理员设置" class="layui-input" readonly></td>\
+												</tr>\
+												</table>';
+									checkBox.append(none);
+								}
 							}
 							else{
 								checkBox.append(me.initTemplate(e.data));
