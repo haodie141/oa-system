@@ -390,7 +390,8 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 				success: function (e) {
 					if (e.code == 0) {
 						if(check_status==0){
-							if(e.data.length>0){
+							if(action_id==0){
+								if(e.data.length>0){
 									checkBox.append(me.createTemplate(e.data));
 								}
 								else{
@@ -400,9 +401,10 @@ mbui.define(['form','layer','userPicker','fileupload'], function (exports) {
 									</div>';
 									checkBox.append(none);
 								}
+							}
 							else{
 								checkBox.append(me.initTemplate(e.data));
-							}
+							}							
 						}
 						else if(check_status==4){
 							checkBox.append(me.backTemplate(e.data));
