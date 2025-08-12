@@ -909,7 +909,7 @@ function to_size($file_size){
 	return $show_filesize;
 }
 
-//格式化附件展示
+//PC端格式化附件展示
 function file_card($file,$view=''){
 	if(empty($file['file_id'])){
 		$file['file_id'] = $file['id'];
@@ -959,10 +959,10 @@ function file_card($file,$view=''){
 	return $item;
 }
 
-//格式化附件展示
+//手机端格式化附件展示
 function file_item($file,$view=''){
 	$image=['jpg','jpeg','png','gif'];
-    $fileshow='<div class="mbui-file-icon"><i class="iconfont icon-weizhigeshi"></i></div>';
+    $fileshow='<div class="mbui-file-icon" data-url="'.$file['filepath'].'" data-name="'.$file['name'].'"><i class="iconfont icon-weizhigeshi"></i></div>';
 	if($file['fileext'] == 'pdf'){
 
 	}
