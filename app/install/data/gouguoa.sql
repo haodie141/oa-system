@@ -40,7 +40,7 @@ CREATE TABLE `oa_admin`  (
   `resident_type` int(1) NOT NULL DEFAULT 0 COMMENT '户口性质:1农村户口,2城镇户口',
   `resident_place` varchar(255) NOT NULL DEFAULT '' COMMENT '户口所在地',
   `graduate_school` varchar(255) NOT NULL DEFAULT '' COMMENT '毕业学校',
-  `graduate_day` int(11) NOT NULL DEFAULT 0 COMMENT '毕业日期',
+  `graduate_day` varchar(255) NOT NULL DEFAULT '' COMMENT '毕业日期',
   `political` int(1) NOT NULL DEFAULT 1 COMMENT '政治面貌:1中共党员,2团员',
   `marital_status` int(1) NOT NULL DEFAULT 1 COMMENT '婚姻状况:1未婚,2已婚,3离异',
   `idcard` varchar(255) NOT NULL DEFAULT '' COMMENT '身份证',  

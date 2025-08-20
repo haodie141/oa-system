@@ -1806,7 +1806,7 @@ ul.dropdown-month,.dropdown-month li,ul.dropdown-year, .dropdown-year li {list-s
 .check-item-status{color:var(--color-gray-400); font-size:12px; margin-left:3px;}
 
 /*fixed-bar*/
-.mbui-fixed-bar {position: fixed; bottom:160px; height:44px; left:8px;z-index: 8; display:none;}
+.mbui-fixed-bar {position: fixed; bottom:160px; height:44px; left:8px;z-index: 8;}
 .fixed-bar-box {padding:4px;z-index: 8;border-radius:50%; position: relative; background-color:var(--color-blue-500);}
 
 .fixed-bar-btn {position: relative; border: none; background: var(--color-white); width: 36px; height: 36px; border-radius: 50%; line-height: 36px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; z-index: 9;}
