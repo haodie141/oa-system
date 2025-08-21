@@ -472,6 +472,10 @@ function get_leader_departments($uid = 0)
 //获取某员工所能看的部门数据(dids)
 function get_role_departments($uid = 0)
 {
+	if($uid==1){
+		$dids = Db::name('Department')->where([['status','=',1]])->column('id');
+		return $dids;
+	}
 	$dids = Db::name('Admin')->where('id',$uid)->value('auth_dids');
 	if(empty($dids)){
 		return [];
