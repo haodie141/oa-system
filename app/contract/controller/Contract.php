@@ -345,6 +345,12 @@ class Contract extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
+				if($param['chance_id']>0){
+					$has_chance = Db::name('Contract')->where([['chance_id','=',$param['chance_id']],['delete_time','=',0],['id','<>',$param['id']]])->count();
+					if($has_chance>0){
+						return to_assign(1, '所选的机会线索已关联有销售合同，不支持关联多合同');
+					}
+				}
 				$this->model->edit($param);
             } else {
                 try {
@@ -353,6 +359,12 @@ class Contract extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
+				if($param['chance_id']>0){
+					$has_chance = Db::name('Contract')->where(['chance_id'=>$param['chance_id'],'delete_time'=>0])->count();
+					if($has_chance>0){
+						return to_assign(1, '所选的机会线索已关联有销售合同，不支持关联多合同');
+					}
+				}
 				$param['admin_id'] = $this->uid;
                 $this->model->add($param);
             }	 
@@ -471,6 +483,14 @@ class Contract extends BaseController
 				$has_income = Db::name('InvoiceIncome')->where([['invoice_id','in',$invoice_ids],['status','=',1]])->sum('amount');
 				$detail['has_income'] = sprintf("%.2f",$has_income);
 				$detail['no_income'] = sprintf("%.2f",($detail['cost']*100 - $has_income*100)/100);
+			}
+			
+			if($detail['seal_ids'] !=''){
+				$file_array = Db::name('File')->where('id','in',$detail['seal_ids'])->select()->toArray();
+				$detail['seal_array'] = $file_array;
+			}
+			else{
+				$detail['seal_array'] = [];
 			}
 			
 			$auth = isAuth($this->uid,'contract_admin','conf_1');

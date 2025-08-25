@@ -467,7 +467,13 @@ class Purchase extends BaseController
 				$detail['has_payment'] = sprintf("%.2f",$has_payment);
 				$detail['no_payment'] = sprintf("%.2f",($detail['cost']*100 - $has_payment*100)/100);
 			}
-			
+			if($detail['seal_ids'] !=''){
+				$file_array = Db::name('File')->where('id','in',$detail['seal_ids'])->select()->toArray();
+				$detail['seal_array'] = $file_array;
+			}
+			else{
+				$detail['seal_array'] = [];
+			}
 			$auth = isAuth($this->uid,'contract_admin','conf_1');
 			View::assign('detail', $detail);
 			View::assign('auth', $auth);
