@@ -876,8 +876,16 @@ function count_days($a=0, $b = 0)
 	}
 	$date_1 = $a;
 	$date_2 = $b;
-	$d1 = strtotime($date_1);
-	$d2 = strtotime($date_2);
+	if(is_numeric($date_1)){
+		$d1 = $date_1;
+	}else{
+		$d1 = strtotime($date_1);
+	}
+	if(is_numeric($date_2)){
+		$d2 = $date_2;
+	}else{
+		$d2 = strtotime($date_2);
+	}
 	$days = round(($d2 - $d1) / 3600 / 24);
 	if ($days > 0) {
 		return $days;

@@ -345,7 +345,7 @@ class Contract extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
-				if($param['chance_id']>0){
+				if(isset($param['chance_id']) && $param['chance_id']>0){
 					$has_chance = Db::name('Contract')->where([['chance_id','=',$param['chance_id']],['delete_time','=',0],['id','<>',$param['id']]])->count();
 					if($has_chance>0){
 						return to_assign(1, '所选的机会线索已关联有销售合同，不支持关联多合同');
