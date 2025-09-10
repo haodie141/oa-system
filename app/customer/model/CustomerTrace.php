@@ -29,7 +29,7 @@ class CustomerTrace extends Model
 			->field('a.*')
 			->alias('a')
 			->join('Customer c','a.cid = c.id')
-			->join('CustomerChance cc','a.chance_id = cc.id')
+			->join('CustomerChance cc','a.chance_id = cc.id','left')
 			->order($order)
 			->paginate(['list_rows'=> $rows])
 			->each(function ($item, $key){
