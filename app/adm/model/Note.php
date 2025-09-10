@@ -23,7 +23,7 @@ class Note extends Model
     public function datalist($where, $param)
     {
 		$rows = empty($param['limit']) ? get_config('app.page_size') : $param['limit'];
-		$order = empty($param['order']) ? 'a.end_time desc,a.sort desc,a.create_time desc' : $param['order'];
+		$order = empty($param['order']) ? 'a.sort desc,a.create_time desc' : $param['order'];
         try {
             $list = self::where($where)
 			->field('a.*,c.title as cate')
@@ -33,8 +33,6 @@ class Note extends Model
 			->paginate(['list_rows'=> $rows])
 			->each(function ($item, $key){
 				$item->admin_name = Db::name('Admin')->where('id',$item->admin_id)->value('name');
-				$item->start_time = empty($item->start_time) ? '-' : date('Y-m-d', $item->start_time);
-                $item->end_time = empty($item->end_time) ? '-' : date('Y-m-d', $item->end_time);
 				$item->create_time = to_date($item->create_time);
 			});
 			return $list;
