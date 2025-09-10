@@ -281,6 +281,9 @@ class Task extends BaseController
 			$list = $model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         } else {
+			View::assign('is_leader', isLeader($this->uid));
+			View::assign('role_auth', isAuth($this->uid,'office_admin','conf_1'));
+			View::assign('hour_auth', valueAuth('office_admin','conf_2'));
             return view();
         }
     }
