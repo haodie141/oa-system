@@ -43,6 +43,7 @@ class Contact extends BaseController
         if (request()->isAjax()) {
 			$uid=$this->uid;
 			$where=[];
+			$whereOr=[];
 			$where[]=['delete_time','=',0];
             if (!empty($param['keywords'])) {
                 $where[] = ['id|name|mobile|email', 'like', '%' . $param['keywords'] . '%'];
@@ -69,9 +70,10 @@ class Contact extends BaseController
 							$query->whereOr($mapOr);
 						}
 					})->column('id');
-				$where[] = ['cid', 'in',$cids];
+				$whereOr[] = ['cid', 'in',$cids];
 			}
-            $list = $this->model->datalist($param,$where);
+			$whereOr[] = ['admin_id','=',$uid];
+            $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
         else{
