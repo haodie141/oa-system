@@ -9,13 +9,13 @@ if (empty(file_exists(__DIR__ . '/../vendor/autoload.php'))) {
 require __DIR__ . '/../vendor/autoload.php';
 
 // 定义当前版本号
-define('CMS_VERSION','5.9.5');
+define('CMS_VERSION','5.9.6');
 
 // 定义手机端当前版本号
 define('MB_VERSION','1.3');
 
 // 定义Layui版本号
-define('LAYUI_VERSION','2.11.6');
+define('LAYUI_VERSION','2.12.0');
 
 // 定义项目目录
 define('CMS_ROOT', __DIR__ . '/../');
