@@ -6,7 +6,7 @@
 </div>
 <script type="text/html" id="toolbarDemo">
   <div class="layui-btn-container">
-  	<button class="layui-btn layui-btn-sm add-new" type="button">+ 添加小工具</button>
+  	<button class="layui-btn layui-btn-sm add-new" type="button">+ 添加办公工具</button>
   </div>
 </script>
 {/block}
@@ -22,7 +22,7 @@
 			elem: '#test'
 			,toolbar: '#toolbarDemo'
 			,defaultToolbar: false
-			,title:'小工具列表'
+			,title:'办公工具列表'
 			,url: "/home/cate/links"
 			,page: false
 			,cellMinWidth: 80
@@ -56,7 +56,7 @@
 					tool.side('/home/cate/links_add/id/'+obj.data.id);
 				}
 				if(obj.event === 'del'){
-					layer.confirm('确定要删除该小工具吗?', {icon: 3, title:'提示'}, function(index){
+					layer.confirm('确定要删除该办公工具吗?', {icon: 3, title:'提示'}, function(index){
 						let callback = function (e) {
 							layer.msg(e.msg);
 							if (e.code == 0) {
