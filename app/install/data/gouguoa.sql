@@ -1063,7 +1063,7 @@ CREATE TABLE `oa_file_group`  (
 DROP TABLE IF EXISTS `oa_file`;
 CREATE TABLE `oa_file`  (
   `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `module` varchar(15) NOT NULL DEFAULT '' COMMENT '所属模块',
+  `module` varchar(20) NOT NULL DEFAULT '' COMMENT '所属模块',
   `sha1` varchar(60) NOT NULL COMMENT 'sha1',
   `md5` varchar(60) NOT NULL COMMENT 'md5',
   `name` varchar(255) NOT NULL DEFAULT '' COMMENT '原始文件名',
@@ -1074,7 +1074,7 @@ CREATE TABLE `oa_file`  (
   `mimetype` varchar(100) NOT NULL DEFAULT '' COMMENT '文件类型',
   `group_id` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT '文件分组ID',
   `user_id` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT '上传会员ID',
-  `uploadip` varchar(15) NOT NULL DEFAULT '' COMMENT '上传IP',
+  `uploadip` varchar(64) NOT NULL DEFAULT '' COMMENT '上传IP',
   `status` tinyint(1) NOT NULL DEFAULT 0 COMMENT '0未审核1已审核-1不通过',
   `create_time` bigint(11) NOT NULL DEFAULT 0,
   `admin_id` int(11) NOT NULL COMMENT '审核者id',
