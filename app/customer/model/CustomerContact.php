@@ -20,7 +20,7 @@ class CustomerContact extends Model
     * @param $where
     * @param $param
     */
-    public function datalist($param,$where,$whereOr)
+    public function datalist($param,$where,$whereOr=[])
     {
 		$rows = empty($param['limit']) ? get_config('app.page_size') : $param['limit'];
 		$order = empty($param['order']) ? 'id desc' : $param['order'];
