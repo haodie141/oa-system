@@ -1,6 +1,6 @@
 mbui.define(['tool','layer'], function (exports) {
 	const tool = mbui.tool,layer = mbui.layer;
-	
+	let searchTimer;
 	const dataTypes = {
 		'property':{
 			title:'选择固定资产',
@@ -162,6 +162,7 @@ mbui.define(['tool','layer'], function (exports) {
 		this.config = {
 			title: "请选择内容",
 			url: "",
+			searchbar:"",
 			type: "radio",
 			where: {},
 			limit: 20,
@@ -184,7 +185,7 @@ mbui.define(['tool','layer'], function (exports) {
 		$.extend(true, that.config, options);
 		that.index = new Date().getTime();
 		var $container = $('<div class="mbui-picker-selector"><header class="mbui-bar"><a class="mbui-bar-item left" href="javascript:;"><i class="mbui-bar-arrow-left"></i>关闭</a><a class="mbui-bar-item right text-blue" href="javascript:;">确认</a><h1 class="mbui-bar-title">'+that.config.title+'</h1></header></div>');
-		
+		$container.append(that.config.searchbar);
 		$container.append('<div class="load-data-container lists" id="lists_'+that.index+'"><div id="container_'+that.index+'"></div><div class="load-data-none"><i class="iconfont icon-none"></i><br>暂无数据</div><div class="load-data-loading"><span>努力加载中</span></div><div class="load-data-end"><span>—— ● ——</span></div></div>');
 		$('body').append($container);
 		$('#root').hide();
@@ -194,6 +195,32 @@ mbui.define(['tool','layer'], function (exports) {
 				$container.remove();
 				$('#root').show();
 			});
+		});
+		
+		$container.on('input','.search-input',function() {
+			 const key = $(this).val().trim();
+			 // 清除上一次的定时器
+			 clearTimeout(searchTimer);
+			 // 设置新的延迟请求
+			 searchTimer = setTimeout(() => {
+				that.config.where['keywords']=key;
+				that.page=1;
+				that.ajax();
+			 }, 400);
+		});
+		
+		$container.on('click','.tags-search',function() {
+			 const key = $(this).data('key');
+			 const val = $(this).data('val');
+			 $(this).addClass('active').siblings().removeClass('active');
+			 // 清除上一次的定时器
+			 clearTimeout(searchTimer);
+			 // 设置新的延迟请求
+			 searchTimer = setTimeout(() => {
+				that.config.where[key]=val;
+				that.page=1;
+				that.ajax();
+			 }, 400);
 		});
 
 		$container.find('.right').click(function () {
@@ -252,9 +279,10 @@ mbui.define(['tool','layer'], function (exports) {
 			success: function (res) {
 				that.count=res.count;
 				that.total+=res.data.length;
-				container.find('.load-data-none').addClass('load-data-'+that.count);
+				container.find('.load-data-none').attr('class','load-data-none load-data-'+that.count);
 				if(that.page==1){
 					that.config.data.length=0;
+					elem.html('');
 				}
 				if (res.count > 0) {
 					that.page++;
@@ -270,7 +298,12 @@ mbui.define(['tool','layer'], function (exports) {
 						var listItem = that.config.template(item,that.config.type);
 						elem.append(listItem);
 					});
+					container.find('.load-data-end').show();
 				}
+				else{
+					that.config.data.length=0;
+					that.page=1;
+				}	
 			},
 			complete: function () {
 				that.loaded = 0;
@@ -308,6 +341,7 @@ mbui.define(['tool','layer'], function (exports) {
 			url:opts.url,
 			where:opts.map,
 			type:type,
+			searchbar:opts.searchbar,
 			template:opts.template,
 			limit:20,
 			callback:function(selectData){
