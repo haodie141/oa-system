@@ -1499,6 +1499,7 @@ DROP TABLE IF EXISTS `oa_seal_cate`;
 CREATE TABLE `oa_seal_cate`  (
   `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
   `title` varchar(100) NOT NULL DEFAULT '' COMMENT '印章名称',
+  `dids` varchar(255) NOT NULL DEFAULT '' COMMENT '应用部门',
   `keep_uid` int(11) NOT NULL DEFAULT 0 COMMENT '保管人',
   `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态：-1删除 0禁用 1启用',
   `remark` varchar(1000) NULL DEFAULT '' COMMENT '用途简述',
