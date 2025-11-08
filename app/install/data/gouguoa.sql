@@ -1509,7 +1509,7 @@ CREATE TABLE `oa_seal_cate`  (
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COMMENT = '印章类型';
 
-INSERT INTO `oa_seal_cate` VALUES (1, '合同章', 2, 1, '', 1733385406, 0);
+INSERT INTO `oa_seal_cate` VALUES (1, '合同章','', 2, 1, '', 1733385406, 0);
 
 -- ----------------------------
 -- Table structure for oa_meeting_room
