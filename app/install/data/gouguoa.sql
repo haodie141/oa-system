@@ -1070,6 +1070,7 @@ CREATE TABLE `oa_file`  (
   `name` varchar(255) NOT NULL DEFAULT '' COMMENT '原始文件名',
   `filename` varchar(255) NOT NULL DEFAULT '' COMMENT '文件名',
   `filepath` varchar(255) NOT NULL DEFAULT '' COMMENT '文件路径+文件名',
+  `thumbpath` varchar(255) NOT NULL DEFAULT '' COMMENT '缩略图路径',
   `filesize` int(10) NOT NULL DEFAULT 0 COMMENT '文件大小',
   `fileext` varchar(10) NOT NULL DEFAULT '' COMMENT '文件后缀',
   `mimetype` varchar(100) NOT NULL DEFAULT '' COMMENT '文件类型',
@@ -1152,7 +1153,7 @@ CREATE TABLE `oa_template`  (
 -- ----------------------------
 -- Records of oa_template
 -- ----------------------------
-INSERT INTO `oa_template` VALUES (1, '公告通知', 'note', 1, 0, '', '/adm/note/view/id/{action_id}', '{from_user}发了一个新『公告』，请及时查看', '您有一个新公告：{title}。', '', '', '', '', '', '', '', 1, 1, 1733312491, 1733314809, 0);
+INSERT INTO `oa_template` VALUES (1, '公告通知', 'note', 1, 0, '', '/oa/note/view/id/{action_id}', '{from_user}发了一个新『公告』，请及时查看', '您有一个新公告：{title}。', '', '', '', '', '', '', '', 1, 1, 1733312491, 1733314809, 0);
 INSERT INTO `oa_template` VALUES (2, '请假审批', 'leaves', 2, 0, '', '/home/leaves/view/id/{action_id}', '{from_user}提交了一个『请假申请』，请及时审批', '您有一个新的『请假申请』需要处理。', '您提交的『请假申请』已被审批通过。', '您在{create_time}提交的『请假申请』已于{date}被审批通过。', '您提交的『请假申请』已被驳回拒绝。', '您在{create_time}提交的『请假申请』已于{date}被驳回拒绝。', '{from_user}提交的『请假审批』已被审批通过并抄送给你', '{from_user}在{create_time}提交的『请假审批』已被审批通过并抄送给你，请及时查看详情。', '', 1, 1, 1733312616, 1733314814, 0);
 INSERT INTO `oa_template` VALUES (3, '出差审批', 'trips', 2, 0, '', '/home/trips/view/id/{action_id}', '{from_user}提交了一个『出差申请』，请及时审批', '您有一个新的『出差申请』需要处理。', '您提交的『出差申请』已被审批通过。', '您在{create_time}提交的『出差申请』已于{date}被审批通过。', '您提交的『出差申请』已被驳回拒绝。', '您在{create_time}提交的『出差申请』已于{date}被驳回拒绝。', '{from_user}提交的『出差审批』已被审批通过并抄送给你', '{from_user}在{create_time}提交的『出差审批』已被审批通过并抄送给你，请及时查看详情。', '', 1, 1, 1733312725, 1733314819, 0);
 INSERT INTO `oa_template` VALUES (4, '外出审批', 'outs', 2, 0, '', '/home/outs/view/id/{action_id}', '{from_user}提交了一个『外出申请』，请及时审批', '您有一个新的『外出申请』需要处理。', '您提交的『外出申请』已被审批通过。', '您在{create_time}提交的『外出申请』已于{date}被审批通过。', '您提交的『外出申请』已被驳回拒绝。', '您在{create_time}提交的『外出申请』已于{date}被驳回拒绝。', '{from_user}提交的『外出审批』已被审批通过并抄送给你', '{from_user}在{create_time}提交的『外出审批』已被审批通过并抄送给你，请及时查看详情。', '', 1, 1, 1733312801, 1733314824, 0);
