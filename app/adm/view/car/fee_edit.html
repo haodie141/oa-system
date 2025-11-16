@@ -11,7 +11,7 @@
 			<td>
 				<select name="types" lay-verify="required" lay-reqText="选择费用类型">
 				<option value="">选择费用类型</option>
-				{volist name=":get_base_data('basicAdm')" id="vo"}
+				{volist name=":get_base_type_data('basicAdm',1)" id="vo"}
 					<option value="{$vo.id}" {eq name="$vo.id" value="$detail.types"} selected{/eq}>{$vo.title}</option>
 				{/volist}
 			</select>

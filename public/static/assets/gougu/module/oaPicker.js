@@ -58,11 +58,13 @@ layui.define(['tool'], function (exports) {
 		'customer':{
 			title:'选择客户',
 			url:'/customer/api/get_customer',
+			add:'/customer/customer/add',
 			cols:[{field:'id',width:90,title:'序号',align:'center'},{field:'name',title:'客户名称'}]
 		},
 		'supplier':{
 			title:'选择供应商',
 			url:'/contract/api/get_supplier',
+			add:'/contract/supplier/add',
 			cols:[{field:'id',width:90,title:'序号',align:'center'},{field:'title',title:'供应商名称'}]
 		},
 		'contract':{
