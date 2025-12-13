@@ -67,6 +67,8 @@
 					onlyIconControl: true,  //是否仅允许节点左侧图标控制展开收缩
 					click: function(obj){
 						//layer.msg(JSON.stringify(obj.data));
+						$('#cate').find('.layui-tree-main').removeClass('on');
+						$(obj.elem).find('.layui-tree-main').eq(0).addClass('on');
 						layui.pageTable.reload({
 						   where: {cate_id: obj.data.id},
 						   page:{curr:1}
