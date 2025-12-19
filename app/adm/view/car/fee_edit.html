@@ -2,8 +2,8 @@
 <!-- 主体 -->
 {block name="body"}
 <form class="layui-form p-page">
-	<h3 class="pb-1">编辑车辆费用记录</h3>
-	<table class="layui-table">
+	<h3 class="pb-2">编辑车辆费用记录</h3>
+	<table class="layui-table layui-table-form">
 		<tr>
 			<td class="layui-td-gray">车辆名称</td>
 			<td colspan="3">{$detail.car}</td>
@@ -11,7 +11,7 @@
 			<td>
 				<select name="types" lay-verify="required" lay-reqText="选择费用类型">
 				<option value="">选择费用类型</option>
-				{volist name=":get_base_type_data('basicAdm',1)" id="vo"}
+				{volist name=":get_base_data('basicAdm')" id="vo"}
 					<option value="{$vo.id}" {eq name="$vo.id" value="$detail.types"} selected{/eq}>{$vo.title}</option>
 				{/volist}
 			</select>
@@ -59,7 +59,7 @@
 			</td>
 		</tr>
 	</table>
-	<div class="pt-2">
+	<div class="pt-4">
 		<input type="hidden" name="id" value="{$detail.id}">
 		<button class="layui-btn layui-btn-normal" lay-submit="" lay-filter="webform">立即提交</button>
 		<button type="reset" class="layui-btn layui-btn-primary">重置</button>
