@@ -15,7 +15,7 @@ define('CMS_VERSION','5.9.9');
 define('MB_VERSION','1.5');
 
 // 定义Layui版本号
-define('LAYUI_VERSION','2.13.1');
+define('LAYUI_VERSION','2.13.3');
 
 // 定义项目目录
 define('CMS_ROOT', __DIR__ . '/../');
