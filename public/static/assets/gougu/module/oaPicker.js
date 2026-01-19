@@ -372,12 +372,12 @@ layui.define(['tool'], function (exports) {
 					$(parent.$('.express-close')).removeClass('parent-colse');
 				},
 				success: function () {
-					let cols=JSON.parse(JSON.stringify(settings.cols));
+					let cols=[];
 					if(settings.type==1){
-						cols.splice(0, 0, {type: 'radio', title: '选择'});
+						cols = [{type: 'radio', title: '选择'}, ...settings.cols];
 					}
 					if(settings.type==2){
-						cols.splice(0, 0, {type: 'checkbox', title: '选择'});
+						cols = [{type: 'checkbox', title: '选择'}, ...settings.cols];
 					}
 					pickerTable = table.render({
 						elem: '#pickerTable'+pickerIndex,
