@@ -34,7 +34,7 @@ mbui.define(['tool'], function (exports) {
 		var that = this;
 		$.extend(true, that.config, options);
 		var elem = $(that.config.elem);
-		elem.html('<div class="load-data-container"></div><div class="load-data-none"><i class="iconfont icon-none"></i><br>暂无数据</div><div class="load-data-loading"><span>努力加载中</span></div><div class="load-data-end"><span>——————底 ● 线——————</span></div>');
+		elem.html('<div class="load-data-container"></div><div class="load-data-none"><i class="iconfont icon-none"></i><br>暂无数据</div><div class="load-data-loading"><span>努力加载中</span></div><div class="load-data-end"><span>—————— 底 ● 线 ——————</span></div>');
 		
 		if(that.config.scroll==2){
 			//容器监听滚动事件
