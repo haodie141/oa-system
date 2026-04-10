@@ -16,9 +16,6 @@
                     <span class="gg-head-item gg-head-cache">
                         <a href="javascript:;" gg-event="cache" data-href="/api/index/cache_clear" title="清空缓存"><i class="layui-icon layui-icon-fonts-clear"></i></a>
                     </span>
-                    <span class="gg-head-item gg-head-home">
-                        <a href="https://www.gougucms.com/home/pages/detail/s/gouguoa.html" target="_blank" title="前台首页"><i class="layui-icon layui-icon-website"></i></a>
-                    </span>
 					<span class="gg-head-item gg-head-home">
                         <a class="tab-a" data-href="/crud/crud/index" data-title="简单CRUD" title="简单CRUD"><i class="layui-icon layui-icon-template"></i></a>
                     </span>
@@ -38,11 +35,6 @@
 					<span class="gg-head-item gg-head-set">
                         <a href="javascript:;" id="theme" title="切换主题">
                             <i class="layui-icon layui-icon-set"></i>
-                        </a>
-                    </span>
-					<span class="gg-head-item gg-head-set">
-                        <a href="/home/login/lock.html" title="锁屏">
-                            <i class="iconfont icon-suozhu" style="font-size:21px; font-weight:800"></i>
                         </a>
                     </span>
                     <span class="gg-head-item gg-head-message">
@@ -107,7 +99,7 @@
             <!-- 主体内容 -->
             <div class="layui-body" id="GouguAppBody">
                 <div class="gg-tab-page layui-show" id="tabItem0" data-id="0">
-                    <iframe id="0" data-frameid="0" title="勾股OA" name="myiframe" src="{:url('/home/index/main')}" frameborder="0" data-timestamp="0" align="left" width="100%" height="100%" scrolling="yes"></iframe>
+                    <iframe id="0" data-frameid="0" title="OA System" name="myiframe" src="{:url('/home/index/main')}" frameborder="0" data-timestamp="0" align="left" width="100%" height="100%" scrolling="yes"></iframe>
                 </div>
             </div>
             <!-- 辅助元素，用于移动设备下遮罩 -->
@@ -126,7 +118,7 @@
 <script>
 	const msg_sound = {$system.msg_sound|default=1};
 	const watermark = {$system.watermark|default=1};
-	const watermarkTxt = '{$admin.name|default="勾股OA"} {:substr($admin.mobile, -4)}';
+	const watermarkTxt = '{$admin.name|default="OA System"} {:substr($admin.mobile, -4)}';
 	const moduleInit = ['tool','admin'];
 	function gouguInit() {
 		let admin = layui.admin;

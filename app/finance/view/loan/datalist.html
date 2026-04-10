@@ -60,6 +60,7 @@
 <!-- 脚本 -->
 {block name="script"}
 <script>
+	const auth = {$isAuthLoan};
 	const moduleInit = ['tool','tablePlus','laydatePlus'];
 	function gouguInit() {
 		var table = layui.tablePlus, tool = layui.tool, laydatePlus = layui.laydatePlus, element = layui.element;
@@ -203,16 +204,24 @@
 						width: 150
 					}, {
 						field: 'right',
-						fixed: 'right',
-						title: '操作',
-						width: 130,
+					fixed: 'right',
+					title: '操作',
+					width: 220,
 						align: 'center',
 						templet:function(d){
 							var html='<div class="layui-btn-group">';
 							var btn1='<span class="layui-btn layui-btn-normal layui-btn-xs" lay-event="view">详情</span>';
 							var btn2='<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
 							var btn3='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</span>';
+							var btn4='<span class="layui-btn layui-btn-warm layui-btn-xs" lay-event="topay">打款</span>';
+							var btn5='<span class="layui-btn layui-bg-red layui-btn-xs" lay-event="back">标记已归还</span>';
 							html+=btn1;
+							if(d.check_status==2 && d.pay_status==0 && auth==1){
+								html+=btn4;
+							}
+							if(d.pay_status==1 && d.balance_status<2 && d.back_status==0 && auth==1){
+								html+=btn5;
+							}
 							if((d.check_status==0 || d.check_status==4) && d.admin_id==login_admin){
 								html+=btn2+btn3;
 							}
@@ -244,6 +253,32 @@
 						}
 					}
 					tool.delete("/finance/loan/del", { id: data.id }, callback);
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'topay') {
+				layer.confirm('确定标记为已打款？', { icon: 3, title: '提示' }, function (index) {
+					let callback = function (e) {
+						layer.msg(e.msg);
+						if (e.code == 0) {
+							layui.pageTable.reload();
+						}
+					}
+					tool.post("/finance/api/topay2", { id: data.id }, callback);
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'back') {
+				layer.confirm('确定标记为已归还？', { icon: 3, title: '提示' }, function (index) {
+					let callback = function (e) {
+						layer.msg(e.msg);
+						if (e.code == 0) {
+							layui.pageTable.reload();
+						}
+					}
+					tool.post("/finance/api/topay3", { id: data.id }, callback);
 					layer.close(index);
 				});
 				return;

@@ -3,7 +3,7 @@
 {block name="body"}
 <div class="p-page">
 	<div class="gg-form-bar border-t border-x">
-		<div class="pb-3"><button type="button" class="layui-btn layui-btn-sm side-a" data-href="/home/module/add">新增自定义模块</button>{empty name="$oa_module"}<span class="ml-3 red">温馨提示：可能是网络或其他原因未能请求到官网的模块数据，但不影响系统的正常使用。</span>{/empty}</div>
+		<div class="pb-3"><button type="button" class="layui-btn layui-btn-sm side-a" data-href="/home/module/add">新增自定义模块</button>{empty name="$oa_module"}<span class="ml-3 red">温馨提示：网络请求失败，无法获取模块列表，但不影响系统的正常使用。</span>{/empty}</div>
 	</div>
 	<table cellspacing="0" cellpadding="0" border="0" class="layui-table layui-table-form">
 		<tr>
@@ -31,7 +31,7 @@
 				{eq name="$vo.type" value="3"}<span class="green">自定义模块</span>{/eq}
 			</td>
 			<td align="center">
-				{eq name="$vo.sourse" value="1"}勾股OA{/eq}
+				{eq name="$vo.sourse" value="1"}OA System{/eq}
 				{eq name="$vo.sourse" value="2"}第三方{/eq}
 			</td>
 			{eq name="$vo.status" value="-1"}

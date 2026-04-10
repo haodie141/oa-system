@@ -1,8 +1,7 @@
 <?php
 /**
- * @copyright Copyright (c) 2021 勾股工作室
+ * @copyright Copyright (c) 2021
  * @license https://opensource.org/licenses/GPL-3.0
- * @link https://www.gougucms.com
  */
  
 // [ 应用入口文件 ]

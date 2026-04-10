@@ -62,6 +62,7 @@
 <!-- 脚本 -->
 {block name="script"}
 <script>
+	const auth = {$authInvoice};
 	const moduleInit = ['tool','tablePlus','laydatePlus'];
 	function gouguInit() {
 		var table = layui.tablePlus, tool = layui.tool, laydatePlus = layui.laydatePlus, element = layui.element;
@@ -187,14 +188,23 @@
 						field: 'right',
 						fixed: 'right',
 						title: '操作',
-						width: 130,
+						width: 210,
 						align: 'center',
 						templet:function(d){
 							var html='<div class="layui-btn-group">';
 							var btn1='<span class="layui-btn layui-btn-normal layui-btn-xs" lay-event="view">详情</span>';
 							var btn2='<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
 							var btn3='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</span>';
+							var btn4='<span class="layui-btn layui-btn-warm layui-btn-xs" lay-event="open">标记为开票</span>';
+							var btn5='<span class="layui-btn layui-btn-xs" lay-event="open">修改开票信息</span>';
+							var btn6='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="tovoid">作废</span>';
+							var btn7='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="novoid">反作废</span>';
 							html+=btn1;
+							if(auth==1 && d.check_status==2){
+								if(d.open_status==0){ html+=btn4; }
+								if(d.open_status==1){ html+=btn5+btn6; }
+								if(d.open_status==2){ html+=btn7; }
+							}
 							if((d.check_status==0 ||d.check_status==4) && d.admin_id==login_admin){
 								html+=btn2+btn3;
 							}
@@ -226,6 +236,51 @@
 						}
 					}
 					tool.delete("/finance/invoice/del", { id: data.id }, callback);
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'open') {
+				layer.open({
+					type: 1
+					,title: '标记为已开票'
+					,area: '368px'
+					,id: 'LAY_module'
+					,btn: ['确定', '取消']
+					,btnAlign: 'c'
+					,content: '<div style="padding-top:15px;"><div class="layui-form-item"><label class="layui-form-label">发票号码</label><div class="layui-input-inline"><input type="text" name="code" autocomplete="off" value="'+data.code+'" placeholder="请输入发票号码" class="layui-input"></div></div><div class="layui-form-item"><label class="layui-form-label">开票日期</label><div class="layui-input-inline"><input type="text" id="open_time" name="open_time" autocomplete="off" value="'+data.open_time+'" placeholder="请选择实际开票日期" class="layui-input"></div></div><div class="layui-form-item"><label class="layui-form-label">物流单号</label><div class="layui-input-inline"><input type="text" name="delivery" autocomplete="off" value="'+data.delivery+'" placeholder="请输入物流快递单号" class="layui-input"></div></div></div>'
+					,success: function(){
+						layui.laydate.render({ elem: '#open_time', showBottom: false });
+					}
+					,yes: function(index){
+						let code = $('#LAY_module').find('[name="code"]').val();
+						let open_time = $('#LAY_module').find('[name="open_time"]').val();
+						let delivery = $('#LAY_module').find('[name="delivery"]').val();
+						if(code == ''){ layer.msg('请输入发票号码'); return false; }
+						if(open_time == ''){ layer.msg('请选择开票时间'); return false; }
+						$.ajax({ url: '/finance/api/open', type: 'post',
+							data: { id: data.id, code: code, open_time: open_time, delivery: delivery },
+							success: function(e){ layer.msg(e.msg); if(e.code==0){ layer.close(index); layui.pageTable.reload(); } }
+						});
+					}
+					,btn2: function(){ layer.closeAll(); }
+				});
+				return;
+			}
+			if (obj.event === 'tovoid') {
+				layer.confirm('确定作废该发票吗？', { icon: 3, title: '提示' }, function(index) {
+					$.ajax({ url: '/finance/api/tovoid', type: 'post', data: { id: data.id },
+						success: function(res){ layer.msg(res.msg); if(res.code==0){ layui.pageTable.reload(); } }
+					});
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'novoid') {
+				layer.confirm('确定反作废该发票吗？', { icon: 3, title: '提示' }, function(index) {
+					$.ajax({ url: '/finance/api/novoid', type: 'post', data: { id: data.id },
+						success: function(res){ layer.msg(res.msg); if(res.code==0){ layui.pageTable.reload(); } }
+					});
 					layer.close(index);
 				});
 				return;

@@ -5,7 +5,8 @@
 		<meta name="renderer" content="webkit" />
 		<meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1">
 		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-		<title>{:get_system_config('web','admin_title')}</title>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+		<title>OA系统</title>
 		<link rel="stylesheet" href="{__GOUGU__}/layui/css/layui.css?v={:get_system_config('system','version')}" media="all">
 		<style type="text/css">
 			html,body {width: 100%;height: 100%;background: #EAF3FF;}
@@ -36,7 +37,7 @@
 				<div class="login-side"><div class="side-img"></div></div>
 				<div class="login-box">
 					<div class="top">
-						<img src="{:get_system_config('web','logo')}" onerror="javascript:this.src='{__IMG__}/syslogo.png';this.onerror=null;" style="height: 66px;">
+						<div style="font-size: 32px; font-weight: bold; color: #1E9FFF; text-align: center; padding: 15px 0;">OA系统</div>
 					</div>
 					<div class="bottom">
 						<form class="layui-form" id="gougu-login">
@@ -62,18 +63,7 @@
 				</div>
 			</div>
 			<div class="foot">
-				<!-- 版权标识 -->
-				<!-- 
-				+------------------------------------------------------------------------------------------
-				勾股OA系统开源且可免费使用，但并不是自由软件，未经授权许可不能去除勾股OA的相关版权信息
-				+------------------------------------------------------------------------------------------
-				如需去除版权标识使用的，请微信(hdm588)联系作者去除，开源不易，请多支持！
-				+------------------------------------------------------------------------------------------
-				勾股工作室 <hdm58@qq.com>
-				+------------------------------------------------------------------------------------------
-				-->
-				Copyright © 2022-2024 勾股OA - {:CMS_VERSION}  ，Powered by GouguOPEN，<a href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow" style="color:#458BF3">{:get_system_config('web','icp')}</a><a target="_blank" rel="nofollow" style="margin-left: 15px;color:#458BF3" href="http://www.beian.gov.cn/portal/registerSystemInfo"> {:get_system_config('web','beian')}</a>
-				<!-- /版权标识 -->
+				OA System
 			</div>
 		</div>
 		<script src="{__GOUGU__}/layui/layui.js?v={:get_system_config('system','version')}"></script>

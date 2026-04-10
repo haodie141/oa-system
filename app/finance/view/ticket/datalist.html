@@ -54,6 +54,7 @@
 <!-- 脚本 -->
 {block name="script"}
 <script>
+	const auth = {$auth};
 	const moduleInit = ['tool','tablePlus','laydatePlus'];
 	function gouguInit() {
 		var table = layui.tablePlus, tool = layui.tool, laydatePlus = layui.laydatePlus, element = layui.element;
@@ -146,10 +147,9 @@
 						templet:function(d){
 							var html='';
 							if(d.check_status==2){
-								html = '<span class="green">『正常』</span>';
-								if(d.open_status==2){
-									html = '<span class="red">『已作废』</span>';
-								}
+								if(d.open_status==0){ html = '<span class="red">『待确认』</span>'; }
+								else if(d.open_status==1){ html = '<span class="green">『已确认』</span>'; }
+								else if(d.open_status==2){ html = '<span class="yellow">『已作废』</span>'; }
 							}
 							else{
 								html='-';
@@ -160,14 +160,22 @@
 						field: 'right',
 						fixed: 'right',
 						title: '操作',
-						width: 130,
+						width: 170,
 						align: 'center',
 						templet:function(d){
 							var html='<div class="layui-btn-group">';
 							var btn1='<span class="layui-btn layui-btn-normal layui-btn-xs" lay-event="view">详情</span>';
 							var btn2='<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
 							var btn3='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</span>';
+							var btn4='<span class="layui-btn layui-btn-warm layui-btn-xs" lay-event="openTicket">确认收票</span>';
+							var btn5='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="tovoid">作废</span>';
+							var btn6='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="novoid">反作废</span>';
 							html+=btn1;
+							if(auth==1 && d.check_status==2){
+								if(d.open_status==0){ html+=btn4; }
+								if(d.open_status==1){ html+=btn5; }
+								if(d.open_status==2){ html+=btn6; }
+							}
 							if((d.check_status==0 ||d.check_status==4) && d.admin_id==login_admin){
 								html+=btn2+btn3;
 							}
@@ -199,6 +207,33 @@
 						}
 					}
 					tool.delete("/finance/ticket/del", { id: data.id }, callback);
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'openTicket') {
+				layer.confirm('确定确认已收到该发票？', { icon: 3, title: '提示' }, function(index) {
+					$.ajax({ url: '/finance/api/open_ticket', type: 'post', data: { id: data.id },
+						success: function(res){ layer.msg(res.msg); if(res.code==0){ layui.pageTable.reload(); } }
+					});
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'tovoid') {
+				layer.confirm('确定作废该发票吗？', { icon: 3, title: '提示' }, function(index) {
+					$.ajax({ url: '/finance/api/tovoid_ticket', type: 'post', data: { id: data.id },
+						success: function(res){ layer.msg(res.msg); if(res.code==0){ layui.pageTable.reload(); } }
+					});
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'novoid') {
+				layer.confirm('确定反作废该发票吗？', { icon: 3, title: '提示' }, function(index) {
+					$.ajax({ url: '/finance/api/novoid_ticket', type: 'post', data: { id: data.id },
+						success: function(res){ layer.msg(res.msg); if(res.code==0){ layui.pageTable.reload(); } }
+					});
 					layer.close(index);
 				});
 				return;

@@ -107,6 +107,7 @@ class Loan extends BaseController
             return table_assign(0, '', $list);
         }
         else{
+            View::assign('isAuthLoan', isAuthLoan($this->uid));
             return view();
         }
     }

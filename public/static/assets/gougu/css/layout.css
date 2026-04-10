@@ -184,8 +184,10 @@ body{color:#323232}
 .gg-tabs-select.layui-nav .layui-nav-child dd.layui-this a {background-color: #f2f2f2 !important;color: #323232}
 
 .gg-layout .layui-logo .logo{display: none}
+.gg-layout .layui-logo .syslogo-text{display: block}
 .side-spread .gg-layout .layui-logo {width: 52px;}
 .side-spread .gg-layout .layui-logo .syslogo{display: none}
+.side-spread .gg-layout .layui-logo .syslogo-text{display: none}
 .side-spread .gg-layout .layui-logo .logo{display: inline-block}
 .side-spread .layui-side {left: 0;width: 52px}
 .side-spread .layui-side-expand .menu-li > a > i{left:15px;}

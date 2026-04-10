@@ -30,10 +30,10 @@ class Index{$suffix}
 	<div class="container">
 		<div class="info">
 			<div class="info-status code-500" title="出错啦"><div>5</div><div class="face">😔</div><div class="face">😔</div></div>
-			<div class="info-tips">哎呀！出错啦，请开启debug模式调试，<a href="https://blog.gougucms.com/home/book/detail/bid/3/id/77.html" target="_blank">开启debug</a></div>
+			<div class="info-tips">哎呀！出错啦，请开启debug模式调试</div>
 		</div>
 		<div class="footer">
-			Copyright © 2022-2025 勾股OA ，Powered by GouguOPEN
+			Copyright 2022-2025 OA System
 		</div>
 	</div>
 </body>

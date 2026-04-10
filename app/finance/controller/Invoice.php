@@ -104,6 +104,7 @@ class Invoice extends BaseController
             return table_assign(0, '', $list);
         }
         else{
+            View::assign('authInvoice', isAuthInvoice($this->uid));
             return view();
         }
     }

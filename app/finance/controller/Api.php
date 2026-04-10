@@ -347,4 +347,27 @@ class Api extends BaseController
         }
     }
 
+    //确认收票
+    public function open_ticket()
+    {
+        $param = get_params();
+        if (request()->isAjax()) {
+			$auth = isAuthInvoice($this->uid);
+			if($auth == 0){
+				return to_assign(1, "你没有确认收票权限，请联系管理员或者HR");
+			}
+			$status = Ticket::where(['id' => $param['id']])->value('check_status');
+			if($status != 2){
+				return to_assign(1, "该收票申请未审批通过，无法确认");
+			}
+			$res = Ticket::where('id', $param['id'])->strict(false)->field('open_status,update_time')->update(['open_status'=>1,'update_time'=>time()]);
+            if ($res !== false) {
+				add_log('open', $param['id'], $param, '收票');
+                return to_assign(0, '操作成功');
+            } else {
+                return to_assign(1, "操作失败");
+            }
+        }
+    }
+
 }

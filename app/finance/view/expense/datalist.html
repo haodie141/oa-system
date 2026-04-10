@@ -60,6 +60,7 @@
 <!-- 脚本 -->
 {block name="script"}
 <script>
+	const auth = {$authExpense};
 	const moduleInit = ['tool','tablePlus','laydatePlus'];
 	function gouguInit() {
 		var table = layui.tablePlus, tool = layui.tool, laydatePlus = layui.laydatePlus, element = layui.element;
@@ -164,14 +165,19 @@
 						field: 'right',
 						fixed: 'right',
 						title: '操作',
-						width: 130,
+						width: 160,
 						align: 'center',
 						templet:function(d){
+							var status = d.pay_amount==0 ? '确认' : '打款';
 							var html='<div class="layui-btn-group">';
 							var btn1='<span class="layui-btn layui-btn-normal layui-btn-xs" lay-event="view">详情</span>';
 							var btn2='<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
 							var btn3='<span class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</span>';
+							var btn4='<span class="layui-btn layui-btn-warm layui-btn-xs" lay-event="topay">标记为已'+status+'</span>';
 							html+=btn1;
+							if(d.check_status==2 && d.pay_status==0 && auth==1){
+								html+=btn4;
+							}
 							if((d.check_status==0 || d.check_status==4) && d.admin_id==login_admin){
 								html+=btn2+btn3;
 							}
@@ -203,6 +209,20 @@
 						}
 					}
 					tool.delete("/finance/expense/del", { id: data.id }, callback);
+					layer.close(index);
+				});
+				return;
+			}
+			if (obj.event === 'topay') {
+				let tips = data.pay_amount==0 ? '确定标记为已确认？' : '确定标记为已打款？';
+				layer.confirm(tips, { icon: 3, title: '提示' }, function (index) {
+					let callback = function (e) {
+						layer.msg(e.msg);
+						if (e.code == 0) {
+							layui.pageTable.reload();
+						}
+					}
+					tool.post("/finance/api/topay", { id: data.id }, callback);
 					layer.close(index);
 				});
 				return;

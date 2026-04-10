@@ -107,6 +107,7 @@ class Expense extends BaseController
             return table_assign(0, '', $list);
         }
         else{
+            View::assign('authExpense', isAuthExpense($this->uid));
             return view();
         }
     }

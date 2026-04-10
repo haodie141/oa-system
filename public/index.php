@@ -3,7 +3,7 @@
 namespace think;
 
 if (empty(file_exists(__DIR__ . '/../vendor/autoload.php'))) {
-    echo '您还未获取PHP依赖包，请输入命令获取：composer install，安装教程点击<a href="https://blog.gougucms.com/home/book/detail/bid/3/id/8.html" target="_blank">这里</a>。';
+    echo '您还未获取PHP依赖包，请输入命令获取：composer install';
     exit;
 }
 require __DIR__ . '/../vendor/autoload.php';
