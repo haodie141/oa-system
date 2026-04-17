@@ -36,10 +36,10 @@
 			,cellMinWidth: 80
 			,cols: [[
 				{field:'id',width:80, title: 'ID号', align:'center'}
-				,{field:'title',title: '供应商名称',minWidth:300}
-				,{field:'address',width:280, title: '供应商地址'}
-				,{field:'phone',width:150, title: '供应商电话', align:'center'}
-				,{field:'email',width:150, title: '供应商邮箱', align:'center'}
+				,{field:'code',title: '供应商编号',width:150, align:'center'}
+				,{field:'title',title: '供应商名称',minWidth:200}
+				,{field:'credit_code',title: '统一社会信用代码',width:200, align:'center'}
+				,{field:'legal_person',title: '法定代表人',width:120, align:'center'}
 				,{field:'status', title: '状态',width:80,align:'center',templet: function(d){
 					var html1='<span class="green">正常</span>';
 					var html2='<span class="yellow">禁用</span>';

@@ -13,20 +13,12 @@
 				<option value="4">已关闭</option>
 			</select>
 		</div>
-		<div class="layui-input-inline" style="width:136px;">
-            <select name="cate_id">
-                <option value="">项目类别</option>
-                {volist name = ":get_base_data('ProjectCate')" id="vo"}
-                <option value="{$vo.id}">{$vo.title}</option>
-                {/volist}
-            </select>
-        </div>
 		<div class="layui-input-inline" style="width:160px;">
-			<input type="text" name="director" placeholder="项目负责人，可多选" readonly class="layui-input picker-admin" data-type="2" autocomplete="off" />
-			<input name="director_uid" style="display: none;" value="" />
+			<input type="text" name="admin_name" placeholder="创建人，可多选" readonly class="layui-input picker-admin" data-type="2" autocomplete="off" />
+			<input name="admin_id" style="display: none;" value="" />
 		</div>
 		<div class="layui-input-inline" style="width:300px">
-			<input type="text" name="keywords" placeholder="关键字,项目名称/项目描述" class="layui-input" autocomplete="off" />
+			<input type="text" name="keywords" placeholder="项目编号/项目名称" class="layui-input" autocomplete="off" />
 		</div>
 		<div class="layui-input-inline" style="width:150px">
 			<button class="layui-btn layui-btn-normal" lay-submit="" lay-filter="table-search"><i class="layui-icon layui-icon-search mr-1"></i>搜索</button>
@@ -63,21 +55,11 @@
 			,height: 'full-114'
 			,cols: [[
 				{field:'id',width:80, title: 'ID号', align:'center'}
-				,{ field: 'status', title: '项目状态', align: 'center', width: 90, templet: function (d) {
-					var html = '<span class="check-status-color-' + d.status + '">『' + d.status_name + '』</span>';
-					return html;
-					}
-				}
-				,{field:'cate',title: '项目类别',width:100,align:'center'}
-				,{field:'name',title: '项目名称',minWidth:240}
-				,{field:'director_name',title: '负责人',width:80,align:'center'}
-				,{ field:'range_time', title: '项目计划周期', align: 'center', width: 200}
-				,{field:'step',title: '当前阶段及负责人',align: 'center',width: 180}
-				,{field:'tasks_unfinish', align: 'center', style: 'color: #91CC75;', width: 90, 'title': '进行中任务' }
-				,{field:'tasks_finish', align: 'center', style: 'color: #FAC858;', width: 90, 'title': '已完成任务' }
-				,{field:'tasks_pensent', align: 'center', style: 'color: #EE6666;', width: 90, 'title': '任务完成率' }
+				,{field:'code',title: '项目编号',width:200,align:'center'}
+				,{field:'name',title: '项目名称',minWidth:220,align:'left'}
 				,{field:'admin_name',title: '创建人',width:80,align:'center'}
 				,{field:'create_time', title: '创建时间',width:150,align:'center'}
+				,{field:'department',title: '项目部',minWidth:160,align:'center'}
 				,{width:120,fixed:'right',title: '操作', align:'center',ignoreExport:true,templet: function(d){
 					var html='';
 					var btn1='<a class="layui-btn layui-btn-normal layui-btn-xs" lay-event="view">详细</a>';
@@ -101,7 +83,20 @@
 			var checkStatus = table.checkStatus(obj.config.id); //获取选中行状态
 			var data = obj.data;
 			if (obj.event === 'view') {
-				tool.side("/project/index/view?id="+data.id);
+				layer.open({
+					type:2, title:false, offset:'r', anim:'slideLeft', closeBtn:0,
+					content:'/project/index/view?id='+data.id,
+					area:['95%','100%'],
+					skin:'layui-layer-gougu-admin',
+					end:function(){$('body').removeClass('right-open');if(layui.pageTable&&layui.pageTable.resize){layui.pageTable.resize();}},
+					success:function(obj,index){
+						$('body').addClass('right-open');
+						obj.append(tool.expressClose(index));
+						tool.loading=false;
+						obj.on('click','.express-close',function(){layer.close(index);});
+						setTimeout(function(){$(parent.$('.express-close')).addClass('parent-colse');},500);
+					}
+				});
 				return;
 			}
 			if (obj.event === 'edit') {

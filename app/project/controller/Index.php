@@ -33,6 +33,55 @@ class Index extends BaseController
 		parent::__construct(); // 调用父类构造函数
         $this->model = new ProjectModel();
     }
+
+	private function ensureProjectApprovalConfig(): void
+	{
+		$now = time();
+		$cate = Db::name('FlowCate')->where('name', 'project')->find();
+		if (empty($cate)) {
+			$cateId = Db::name('FlowCate')->strict(false)->field(true)->insertGetId([
+				'title' => '项目审批',
+				'name' => 'project',
+				'module_id' => 3,
+				'check_table' => 'project',
+				'icon' => 'icon-xiangmuguanli',
+				'department_ids' => '',
+				'sort' => 0,
+				'is_copy' => 1,
+				'is_file' => 0,
+				'is_export' => 0,
+				'is_back' => 1,
+				'is_reversed' => 0,
+				'form' => 1,
+				'add_url' => '/project/index/add',
+				'view_url' => '/project/index/view',
+				'form_id' => 0,
+				'is_list' => 1,
+				'status' => 1,
+				'template_id' => 0,
+				'create_time' => $now,
+				'update_time' => $now,
+			]);
+			$cate = ['id' => $cateId];
+		}
+		$flowCount = Db::name('Flow')->where(['cate_id' => $cate['id'], 'status' => 1, 'delete_time' => 0])->count();
+		if ($flowCount == 0) {
+			Db::name('Flow')->strict(false)->field(true)->insert([
+				'title' => '项目审批',
+				'cate_id' => (int)$cate['id'],
+				'check_type' => 1,
+				'department_ids' => '',
+				'copy_uids' => '',
+				'flow_list' => '',
+				'status' => 1,
+				'remark' => '系统自动创建的默认自由审批流',
+				'admin_id' => $this->uid ?: 1,
+				'create_time' => $now,
+				'update_time' => $now,
+				'delete_time' => 0,
+			]);
+		}
+	}
 	
     /**
     * 数据列表
@@ -47,6 +96,14 @@ class Index extends BaseController
 			$where = array();
 			$whereOr = array();
 			$where[] = ['delete_time', '=', 0];
+			// 管理员（auth=1）按当前选定公司过滤；普通员工的公司限制走下方 $whereOr
+			if ($auth == 1) {
+				if (!empty($param['company_id'])) {
+					$where[] = ['company_id', '=', (int)$param['company_id']];
+				} elseif ($this->company_id > 0) {
+					$where[] = ['company_id', '=', $this->company_id];
+				}
+			}
 			if (!empty($param['status'])) {
 				$where[] = ['status', '=', $param['status']];
 			}
@@ -54,22 +111,29 @@ class Index extends BaseController
                 $where[] = ['cate_id', '=', $param['cate_id']];
             }
 			if (!empty($param['keywords'])) {
-				$where[] = ['name|content', 'like', '%' . $param['keywords'] . '%'];
+				$where[] = ['code|name', 'like', '%' . $param['keywords'] . '%'];
+			}
+			if (!empty($param['admin_id'])) {
+				$where[] = ['admin_id', 'in', $param['admin_id']];
 			}
 			if (!empty($param['director_uid'])) {
 				$where[] = ['director_uid', 'in', $param['director_uid']];
 			}
 			else{
 				if($auth == 0){
+					// 主条件：同公司全员可见
+					if ($this->company_id > 0) {
+						$whereOr[] = ['company_id', '=', $this->company_id];
+					}
+					// 补充条件（跨公司也可见）：创建人 / 负责人 / 项目组成员 / 审核人
+					$whereOr[] = ['admin_id', '=', $uid];
 					$whereOr[] = ['director_uid', '=', $uid];
 					$project_ids = Db::name('ProjectUser')->where(['uid' => $uid, 'delete_time' => 0])->column('project_id');
-					$whereOr[] = ['id', 'in', $project_ids];
-					$dids_a = get_leader_departments($uid);	
-					$dids_b = get_role_departments($uid);
-					$dids = array_merge($dids_a, $dids_b);
-					if(!empty($dids)){
-						$whereOr[] = ['did','in',$dids];
+					if(!empty($project_ids)){
+						$whereOr[] = ['id', 'in', $project_ids];
 					}
+					$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
+					$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
 				}
 			}
 			if($tab == 0){
@@ -104,62 +168,6 @@ class Index extends BaseController
     {
 		$param = get_params();	
         if (request()->isAjax()) {
-			if (isset($param['range_time'])) {
-                $range_time = explode('到',$param['range_time']);
-				$param['start_time'] = strtotime(urldecode(trim($range_time[0])));
-				$param['end_time'] = strtotime(urldecode(trim($range_time[1])));
-            }
-			else{
-				$param['start_time'] = strtotime(urldecode(trim($param['start_time'])));
-				$param['end_time'] = strtotime(urldecode(trim($param['end_time'])));
-			}
-			$step_title_data = isset($param['step_title']) ? $param['step_title'] : '';
-			$step_director_uid_data = isset($param['step_director_uid']) ? $param['step_director_uid'] : '';
-			$step_uids_data = isset($param['step_uids']) ? $param['step_uids'] : '';
-			$step_start_time_data = isset($param['step_start_time']) ? $param['step_start_time'] : '';
-			$step_end_time_data = isset($param['step_end_time']) ? $param['step_end_time'] : '';
-			$step_cycle_time_data = isset($param['step_cycle_time']) ? $param['step_cycle_time'] : '';
-			$step_remark_data = isset($param['step_remark']) ? $param['step_remark'] : '';
-			$step_id_data = isset($param['step_id']) ? $param['step_id'] : 0;
-			
-			$step = [];
-			$time_1 = $param['start_time'];
-			$time_2 = $param['end_time'];
-			if(!empty($step_title_data)){
-				foreach ($step_title_data as $key => $value) {
-					if (!$value) {
-						continue;
-					}		
-					if(!empty($step_cycle_time_data)){
-						$step_cycle_time = explode('到',$step_cycle_time_data[$key]);
-						$start_time = strtotime(urldecode(trim($step_cycle_time[0])));
-						$end_time = strtotime(urldecode(trim($step_cycle_time[1])));
-					}
-					else{
-						$start_time = strtotime(urldecode(trim($step_start_time_data[$key])));
-						$end_time = strtotime(urldecode(trim($step_end_time_data[$key])));
-					}
-					if($start_time<$time_1){
-						return to_assign(1, '第'.($key+1).'阶段的开始时间不能小于项目计划周期的开始时间');
-						break;
-					}
-					if($end_time>$time_2){
-						return to_assign(1, '第'.($key+1).'阶段的结束时间不能大于项目计划周期的结束时间');
-						break;
-					}
-					$item = [];
-					$item['title'] = $value;
-					$item['director_uid'] = $step_director_uid_data[$key];
-					$item['uids'] = $step_uids_data[$key];
-					$item['sort'] = $key;
-					$item['start_time'] = $start_time;
-					$item['end_time'] = $end_time;
-					$item['remark'] = $step_remark_data[$key];
-					$item['id'] = $step_id_data[$key];
-					$item['create_time'] = time();
-					$step[]=$item;	
-				}
-			}
             if (!empty($param['id']) && $param['id'] > 0) {
                 try {
                     validate(IndexValidate::class)->scene('edit')->check($param);
@@ -167,7 +175,23 @@ class Index extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
-				$this->model->edit($param,$step);
+				$param['update_time'] = time();
+				// 编辑时如果状态已审核(check_status > 0)，则禁止修改名称
+				$old_name = Db::name('Project')->where('id', $param['id'])->value('name');
+				$check_status = Db::name('Project')->where('id', $param['id'])->value('check_status');
+				if($check_status > 0 && isset($param['name']) && $param['name'] !== $old_name){
+					return to_assign(1, '项目名称在审核中或已通过审核，禁止修改');
+				}
+				
+				// 提取合同 ID
+				$param['contract_id']    = $param['contract_id'] ?? 0;
+				$param['subcontract_id'] = $param['subcontract_id'] ?? 0;
+				$param['purchase_id']    = $param['purchase_id'] ?? 0;
+				
+				// 简单的编辑逻辑，不涉及复杂的阶段更新（如果用户想保留阶段，可以在后续通过专门的功能添加）
+				Db::name('Project')->strict(false)->field(true)->update($param);
+				add_log('edit', $param['id'], $param);
+				return to_assign(0, '操作成功');
             } else {
                 try {
                     validate(IndexValidate::class)->scene('add')->check($param);
@@ -175,25 +199,47 @@ class Index extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
-				$param['status'] = 2;
-				$param['step_sort'] = 0;
+				$param['status'] = 1; // 未开始
+				$param['check_status'] = 0; // 待审核
 				$param['admin_id'] = $this->uid;
-                $this->model->add($param,$step);
+				$param['did'] = $this->did ?: (int)Db::name('Admin')->where('id', $this->uid)->value('did');
+				if (empty($param['company_id'])) {
+					$param['company_id'] = $this->company_id ?: (int)Db::name('Admin')->where('id', $this->uid)->value('company_id');
+				}
+				if (empty($param['code'])) {
+					$param['code'] = gen_serial_code('XM', 'Project', 'code', 5);
+				}
+				
+				// 提取合同 ID
+				$param['contract_id']    = $param['contract_id'] ?? 0;
+				$param['subcontract_id'] = $param['subcontract_id'] ?? 0;
+				$param['purchase_id']    = $param['purchase_id'] ?? 0;
+				$param['create_time'] = time();
+				
+				$insertId = Db::name('Project')->strict(false)->field(true)->insertGetId($param);
+				if($insertId){
+					add_log('add', $insertId, $param);
+				}
+				return to_assign(0, '操作成功', ['return_id' => $insertId]);
             }	 
         }else{
+			$this->ensureProjectApprovalConfig();
 			$id = isset($param['id']) ? $param['id'] : 0;
 			if ($id>0) {
 				$detail = $this->model->getById($id);
-				$detail['current_step'] = Db::name('ProjectStep')->where(['project_id' => $id, 'is_current' => 1,'delete_time'=>0])->value('sort');
+				$detail['creator_name'] = Db::name('Admin')->where('id', $detail['admin_id'])->value('name');
 				View::assign('detail', $detail);
-				if(is_mobile()){
-					return view('qiye@/project/project_edit');
-				}
 				return view('edit');
 			}
-			if(is_mobile()){
-				return view('qiye@/project/project_add');
-			}
+			$detail = [
+				'code' => gen_serial_code('XM', 'Project', 'code', 5),
+				'did' => $this->did,
+				'admin_id' => $this->uid,
+				'creator_name' => Db::name('Admin')->where('id', $this->uid)->value('name'),
+				'department_name' => Db::name('Department')->where('id', $this->did)->value('title'),
+				'create_time' => date('Y-m-d H:i:s')
+			];
+			View::assign('detail', $detail);
 			return view();
 		}
     }
@@ -203,6 +249,7 @@ class Index extends BaseController
     */
     public function view($id)
     {
+		$this->ensureProjectApprovalConfig();
 		$detail = $this->model->getById($id);
 		if (!empty($detail)) {
 			$detail['status_name'] = status_name($detail['status']);
@@ -279,10 +326,102 @@ class Index extends BaseController
 				$unames = Db::name('Admin')->where([['id','in',$step['uids']]])->column('name');
 				$step['unames'] = implode(',',$unames);	
 			}
+
+			// 关联承包合同（contract_class=0）: 按 project_id 或 detail.contract_id 匹配
+			$cb_base = [['delete_time','=',0],['contract_class','=',0]];
+			$cb_by_pid = Db::name('Contract')->field('id,code,name,cost,check_status')->where(array_merge($cb_base,[['project_id','=',$id]]))->select()->toArray();
+			$cb_by_id  = !empty($detail['contract_id']) ? Db::name('Contract')->field('id,code,name,cost,check_status')->where(array_merge($cb_base,[['id','=',$detail['contract_id']]]))->select()->toArray() : [];
+			$contracts = array_values(array_unique(array_merge($cb_by_pid,$cb_by_id),SORT_REGULAR));
+			foreach($contracts as &$c){$c['check_status_name']=check_status_name($c['check_status']);}unset($c);
+
+			// 关联分包合同（查 oa_subcontract 表）
+			$contract_ids = array_column($contracts,'id');
+			$subcontracts = [];
+			if(!empty($contract_ids)){
+				$subcontracts = Db::name('Subcontract')
+					->field('id,code,name,cost,check_status,pid')
+					->where([['delete_time','=',0],['pid','in',$contract_ids]])
+					->select()->toArray();
+				foreach($subcontracts as &$sc){$sc['check_status_name']=check_status_name($sc['check_status']);}unset($sc);
+			}
+			// 分包也可能直接绑项目
+			$subcontracts_direct = Db::name('Subcontract')
+				->field('id,code,name,cost,check_status,pid')
+				->where([['delete_time','=',0],['project_id','=',$id]])
+				->select()->toArray();
+			foreach($subcontracts_direct as &$sd){$sd['check_status_name']=check_status_name($sd['check_status']);}unset($sd);
+			$subcontracts = array_values(array_unique(array_merge($subcontracts,$subcontracts_direct),SORT_REGULAR));
+
+			// 关联采购合同
+			$purchases = Db::name('Purchase')
+				->field('id,code,name,cost,check_status')
+				->where([['delete_time','=',0],['project_id','=',$id]])
+				->select()->toArray();
+			foreach($purchases as &$p){$p['check_status_name']=check_status_name($p['check_status']);}unset($p);
+
+			// 关联其他合同
+			$others = Db::name('OtherContract')
+				->field('id,code,name,cost,check_status')
+				->where([['delete_time','=',0],['project_id','=',$id]])
+				->select()->toArray();
+			foreach($others as &$oc){$oc['check_status_name']=check_status_name($oc['check_status']);}unset($oc);
+
+			// 关联报销单
+			$expenses = Db::name('Expense')
+				->field('e.id,e.code,e.cost,e.check_status,a.name as admin_name')
+				->alias('e')
+				->join('Admin a','a.id=e.admin_id','LEFT')
+				->where([['e.delete_time','=',0],['e.project_id','=',$id]])
+				->select()->toArray();
+			foreach($expenses as &$ep){$ep['check_status_name']=check_status_name($ep['check_status']);}unset($ep);
+
+			// 关联发票
+			$invoices = Db::name('Invoice')
+				->field('id,code,amount,open_status')
+				->where([['delete_time','=',0],['project_id','=',$id]])
+				->select()->toArray();
+
+			// 财务汇总
+			$cb_total = array_sum(array_column($contracts, 'cost'));
+			$fb_total = array_sum(array_column($subcontracts, 'cost'));
+			$cg_total = array_sum(array_column($purchases, 'cost'));
+			$oc_total = array_sum(array_column($others, 'cost'));
+			$reimburse_total = array_sum(array_column($expenses, 'cost'));
+			$invoice_total = array_sum(array_column($invoices, 'amount'));
+			$invoice_opened = 0;
+			$invoice_unopened = 0;
+			foreach($invoices as $inv){
+				if($inv['open_status'] == 1){ $invoice_opened += $inv['amount']; }
+				else{ $invoice_unopened += $inv['amount']; }
+			}
+			$contract_total = $cb_total + $fb_total + $cg_total + $oc_total;
+			$expense_total = $fb_total + $cg_total + $oc_total + $reimburse_total;
+			$profit = $cb_total - $fb_total - $cg_total - $oc_total - $reimburse_total;
+			$finance = [
+				'contract_total'   => number_format($contract_total, 2, '.', ''),
+				'cb_total'         => number_format($cb_total, 2, '.', ''),
+				'fb_total'         => number_format($fb_total, 2, '.', ''),
+				'cg_total'         => number_format($cg_total, 2, '.', ''),
+				'oc_total'         => number_format($oc_total, 2, '.', ''),
+				'expense_total'    => number_format($expense_total, 2, '.', ''),
+				'reimburse_total'  => number_format($reimburse_total, 2, '.', ''),
+				'invoice_total'    => number_format($invoice_total, 2, '.', ''),
+				'invoice_opened'   => number_format($invoice_opened, 2, '.', ''),
+				'invoice_unopened' => number_format($invoice_unopened, 2, '.', ''),
+				'profit'           => number_format($profit, 2, '.', ''),
+			];
+
             View::assign('role', $role);	
             View::assign('file_array', $file_array);
             View::assign('step', $step);
 			View::assign('step_record', $step_record);
+			View::assign('contracts',   $contracts);
+			View::assign('subcontracts', $subcontracts);
+			View::assign('purchases',   $purchases);
+			View::assign('others',      $others);
+			View::assign('expenses',    $expenses);
+			View::assign('invoices',    $invoices);
+			View::assign('finance',    $finance);
             View::assign('detail', $detail);
 			if(is_mobile()){
 				return view('qiye@/project/view');

@@ -20,15 +20,19 @@ class SupplierValidate extends Validate
     protected $rule = [
         'title' => 'require',
         'id' => 'require',
+        'credit_code' => 'require',
+        'legal_person' => 'require',
     ];
 
     protected $message = [
         'title.require' => '名称不能为空',
         'id.require' => '缺少更新条件',
+        'credit_code.require' => '统一社会信用代码不能为空',
+        'legal_person.require' => '法定代表人不能为空',
     ];
 
     protected $scene = [
-        'add' => ['title'],
-        'edit' => ['id', 'title'],
+        'add' => ['title', 'credit_code', 'legal_person'],
+        'edit' => ['id', 'title', 'credit_code', 'legal_person'],
     ];
 }

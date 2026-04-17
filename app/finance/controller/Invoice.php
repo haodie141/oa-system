@@ -100,6 +100,7 @@ class Invoice extends BaseController
 			if (isset($param['check_status']) && $param['check_status'] != "") {
                 $where[] = ['check_status', '=', $param['check_status']];
             }
+			$this->applyCompanyFilter($where);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -235,6 +236,7 @@ class Invoice extends BaseController
             if (isset($param['open_status']) && $param['open_status'] != "") {
                 $where[] = ['open_status', '=', $param['open_status']];
             }
+			$this->applyCompanyFilter($where);
 			$list = $this->model->datalist($param,$where,$whereOr);
 			
 			$amount = $this->model::where($where)->where(function ($query) use($whereOr) {
@@ -289,6 +291,7 @@ class Invoice extends BaseController
 			if (isset($param['check_status']) && $param['check_status'] != "") {
                 $where[] = ['check_status', '=', $param['check_status']];
             }
+			$this->applyCompanyFilter($where);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }

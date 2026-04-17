@@ -39,7 +39,13 @@ class Api extends BaseController
 		$auth = isAuth($uid,'project_admin','conf_1');
 		$where = array();
 		$whereOr = array();
-		$where[] = ['delete_time', '=', 0];		
+		$where[] = ['delete_time', '=', 0];
+		// 分公司过滤（BaseController 已确保无切换权限用户的 company_id 被锁定）
+		if (!empty($param['company_id'])) {
+			$where[] = ['company_id', '=', (int)$param['company_id']];
+		} elseif ($this->company_id > 0) {
+			$where[] = ['company_id', '=', $this->company_id];
+		}
 		if($auth == 0){
 			$whereOr[] = ['director_uid', '=', $uid];
 			$project_ids = Db::name('ProjectUser')->where(['uid' => $uid, 'delete_time' => 0])->column('project_id');
@@ -593,6 +599,48 @@ class Api extends BaseController
 			}
 		}		
     }
+
+	public function cleanup_deleted_links()
+	{
+		if (!request()->isPost()) {
+			return to_assign(1, '错误的请求');
+		}
+		$auth = isAuth($this->uid,'project_admin','conf_1');
+		if($auth != 1){
+			return to_assign(1, '只有项目管理员才有权限执行批量清理');
+		}
+		$prefix = config('database.connections.mysql.prefix');
+		$contractUpdateData = ['project_id' => 0, 'project_name' => ''];
+		$purchaseUpdateData = ['project_id' => 0];
+		$subcontractUpdateData = ['project_id' => 0, 'project_name' => ''];
+		try {
+			Db::startTrans();
+			$contractCount = Db::name('Contract')
+				->where('project_id', '>', 0)
+				->whereRaw("project_id NOT IN (SELECT id FROM {$prefix}project WHERE delete_time = 0)")
+				->update($contractUpdateData);
+			$purchaseCount = Db::name('Purchase')
+				->where('project_id', '>', 0)
+				->whereRaw("project_id NOT IN (SELECT id FROM {$prefix}project WHERE delete_time = 0)")
+				->update($purchaseUpdateData);
+			$subcontractCount = Db::name('Subcontract')
+				->where('project_id', '>', 0)
+				->whereRaw("project_id NOT IN (SELECT id FROM {$prefix}project WHERE delete_time = 0)")
+				->update($subcontractUpdateData);
+			Db::commit();
+			$data = [
+				'contract_count' => (int)$contractCount,
+				'purchase_count' => (int)$purchaseCount,
+				'subcontract_count' => (int)$subcontractCount,
+				'total_count' => (int)$contractCount + (int)$purchaseCount + (int)$subcontractCount,
+			];
+			add_log('edit', 0, $data, '项目删除关联清理');
+			return to_assign(0, '批量清理完成', $data);
+		} catch (\Throwable $e) {
+			Db::rollback();
+			return to_assign(1, '批量清理失败，原因：'.$e->getMessage());
+		}
+	}
 	
 	//获取项目类别
 	public function get_project_cate()

@@ -25,9 +25,295 @@ use think\facade\View;
 class Contract extends BaseController
 {
 	/**
-     * 构造函数
-     */
+    * 构造函数
+    */
 	protected $model; 
+
+	public static function ensureOtherModuleNodes(): void
+	{
+		$changed = false;
+		$rootRule = [
+			'id' => 437,
+			'pid' => 8,
+			'src' => 'contract/other/datalist',
+			'title' => '其他合同',
+			'name' => '其他合同',
+			'module' => 'contract',
+			'icon' => '',
+			'menu' => 1,
+			'sort' => 4,
+			'status' => 1,
+			'create_time' => time(),
+			'update_time' => 0,
+		];
+		$rootExists = Db::name('AdminRule')->where('src', $rootRule['src'])->find();
+		if (empty($rootExists)) {
+			$idExists = Db::name('AdminRule')->where('id', $rootRule['id'])->find();
+			if (!empty($idExists)) {
+				unset($rootRule['id']);
+			}
+			Db::name('AdminRule')->strict(false)->insert($rootRule);
+			$changed = true;
+		}
+		else {
+			$updateRoot = [];
+			if ((int)$rootExists['pid'] !== 8) { $updateRoot['pid'] = 8; }
+			if ((int)$rootExists['menu'] !== 1) { $updateRoot['menu'] = 1; }
+			if ((int)($rootExists['sort'] ?? -1) !== 4) { $updateRoot['sort'] = 4; }
+			if ((int)$rootExists['status'] !== 1) { $updateRoot['status'] = 1; }
+			if (($rootExists['title'] ?? '') !== '其他合同') { $updateRoot['title'] = '其他合同'; }
+			if (($rootExists['name'] ?? '') !== '其他合同') { $updateRoot['name'] = '其他合同'; }
+			if (!empty($updateRoot)) {
+				$updateRoot['update_time'] = time();
+				Db::name('AdminRule')->where('id', $rootExists['id'])->update($updateRoot);
+				$changed = true;
+			}
+		}
+		$rootId = (int)Db::name('AdminRule')->where('src', 'contract/other/datalist')->value('id');
+		if ($rootId === 0) {
+			if ($changed) {
+				clear_cache('adminMenu');
+				clear_cache('adminRules');
+			}
+			return;
+		}
+		$childRules = [
+			[
+				'id' => 438,
+				'src' => 'contract/other/add',
+				'title' => '新建/编辑',
+				'name' => '合同',
+			],
+			[
+				'id' => 439,
+				'src' => 'contract/other/view',
+				'title' => '查看',
+				'name' => '合同',
+			],
+			[
+				'id' => 440,
+				'src' => 'contract/other/del',
+				'title' => '删除',
+				'name' => '合同',
+			],
+		];
+		foreach ($childRules as $child) {
+			$exists = Db::name('AdminRule')->where('src', $child['src'])->find();
+			if (empty($exists)) {
+				$insert = [
+					'id' => $child['id'],
+					'pid' => $rootId,
+					'src' => $child['src'],
+					'title' => $child['title'],
+					'name' => $child['name'],
+					'module' => 'contract',
+					'icon' => '',
+					'menu' => 2,
+					'sort' => 0,
+					'status' => 1,
+					'create_time' => time(),
+					'update_time' => 0,
+				];
+				$idExists = Db::name('AdminRule')->where('id', $insert['id'])->find();
+				if (!empty($idExists)) {
+					unset($insert['id']);
+				}
+				Db::name('AdminRule')->strict(false)->insert($insert);
+				$changed = true;
+			}
+			else {
+				$updateChild = [];
+				if ((int)$exists['pid'] !== $rootId) { $updateChild['pid'] = $rootId; }
+				if ((int)$exists['menu'] !== 2) { $updateChild['menu'] = 2; }
+				if ((int)$exists['status'] !== 1) { $updateChild['status'] = 1; }
+				if (($exists['title'] ?? '') !== $child['title']) { $updateChild['title'] = $child['title']; }
+				if (($exists['name'] ?? '') !== $child['name']) { $updateChild['name'] = $child['name']; }
+				if (!empty($updateChild)) {
+					$updateChild['update_time'] = time();
+					Db::name('AdminRule')->where('id', $exists['id'])->update($updateChild);
+					$changed = true;
+				}
+			}
+		}
+		$resourceRoot = Db::name('AdminRule')->where('id', 436)->find();
+		if (!empty($resourceRoot)) {
+			$updateResourceRoot = [];
+			if ((int)($resourceRoot['pid'] ?? 0) !== 7) {
+				$updateResourceRoot['pid'] = 7;
+			}
+			if ((int)($resourceRoot['menu'] ?? 0) !== 1) {
+				$updateResourceRoot['menu'] = 1;
+			}
+			if ((int)($resourceRoot['status'] ?? 0) !== 1) {
+				$updateResourceRoot['status'] = 1;
+			}
+			if (($resourceRoot['title'] ?? '') !== '供方') {
+				$updateResourceRoot['title'] = '供方';
+			}
+			if (($resourceRoot['name'] ?? '') !== '供方') {
+				$updateResourceRoot['name'] = '供方';
+			}
+			if (!empty($updateResourceRoot)) {
+				$updateResourceRoot['update_time'] = time();
+				Db::name('AdminRule')->where('id', 436)->update($updateResourceRoot);
+				$changed = true;
+			}
+		}
+		$resourceChildIds = [413, 430];
+		foreach ($resourceChildIds as $resourceChildId) {
+			$resourceChild = Db::name('AdminRule')->where('id', $resourceChildId)->find();
+			if (empty($resourceChild)) {
+				continue;
+			}
+			$updateResourceChild = [];
+			if ((int)($resourceChild['pid'] ?? 0) !== 436) {
+				$updateResourceChild['pid'] = 436;
+			}
+			if ((int)($resourceChild['menu'] ?? 0) !== 1) {
+				$updateResourceChild['menu'] = 1;
+			}
+			if ((int)($resourceChild['status'] ?? 0) !== 1) {
+				$updateResourceChild['status'] = 1;
+			}
+			if (!empty($updateResourceChild)) {
+				$updateResourceChild['update_time'] = time();
+				Db::name('AdminRule')->where('id', $resourceChildId)->update($updateResourceChild);
+				$changed = true;
+			}
+		}
+		$contractMenuRules = [
+			'contract/contract/datalist' => ['sort' => 1, 'menu' => 1, 'status' => 1],
+			'contract/subcontract/datalist' => ['sort' => 2, 'menu' => 1, 'status' => 1],
+			'contract/purchase/datalist' => ['sort' => 3, 'menu' => 1, 'status' => 1],
+			'contract/contract/archivelist' => ['sort' => 5, 'menu' => 1, 'status' => 1],
+			'contract/contract/stoplist' => ['sort' => 6, 'menu' => 0, 'status' => 1],
+			'contract/contract/voidlist' => ['sort' => 7, 'menu' => 0, 'status' => 1],
+		];
+		foreach ($contractMenuRules as $src => $config) {
+			$rule = Db::name('AdminRule')->where('src', $src)->find();
+			if (empty($rule)) {
+				continue;
+			}
+			$updateRule = [];
+			if ((int)($rule['sort'] ?? -1) !== (int)$config['sort']) {
+				$updateRule['sort'] = (int)$config['sort'];
+			}
+			if ((int)($rule['menu'] ?? -1) !== (int)$config['menu']) {
+				$updateRule['menu'] = (int)$config['menu'];
+			}
+			if ((int)($rule['status'] ?? -1) !== (int)$config['status']) {
+				$updateRule['status'] = (int)$config['status'];
+			}
+			if (!empty($updateRule)) {
+				$updateRule['update_time'] = time();
+				Db::name('AdminRule')->where('id', $rule['id'])->update($updateRule);
+				$changed = true;
+			}
+		}
+		$flowExists = Db::name('FlowCate')->where('name', 'other_contract')->find();
+		if (empty($flowExists)) {
+			$flowData = [
+				'id' => 19,
+				'title' => '其他合同',
+				'name' => 'other_contract',
+				'module_id' => 3,
+				'check_table' => 'other_contract',
+				'icon' => 'icon-hetongguanli',
+				'department_ids' => '',
+				'sort' => 0,
+				'is_copy' => 0,
+				'is_file' => 0,
+				'is_export' => 0,
+				'is_back' => 1,
+				'is_reversed' => 0,
+				'form' => 1,
+				'add_url' => '/contract/other/add',
+				'view_url' => '/contract/other/view',
+				'form_id' => 0,
+				'is_list' => 1,
+				'status' => 1,
+				'template_id' => 20,
+				'create_time' => time(),
+				'update_time' => 0,
+			];
+			$idExists = Db::name('FlowCate')->where('id', $flowData['id'])->find();
+			if (!empty($idExists)) {
+				unset($flowData['id']);
+			}
+			Db::name('FlowCate')->strict(false)->insert($flowData);
+			$changed = true;
+		}
+		else {
+			$updateFlow = [];
+			if (($flowExists['title'] ?? '') !== '其他合同') { $updateFlow['title'] = '其他合同'; }
+			if (($flowExists['check_table'] ?? '') !== 'other_contract') { $updateFlow['check_table'] = 'other_contract'; }
+			if (($flowExists['add_url'] ?? '') !== '/contract/other/add') { $updateFlow['add_url'] = '/contract/other/add'; }
+			if (($flowExists['view_url'] ?? '') !== '/contract/other/view') { $updateFlow['view_url'] = '/contract/other/view'; }
+			if ((int)$flowExists['status'] !== 1) { $updateFlow['status'] = 1; }
+			if (!empty($updateFlow)) {
+				$updateFlow['update_time'] = time();
+				Db::name('FlowCate')->where('id', $flowExists['id'])->update($updateFlow);
+				$changed = true;
+			}
+		}
+		$groupList = Db::name('AdminGroup')->field('id,rules')->select()->toArray();
+		foreach ($groupList as $group) {
+			$groupId = (int)$group['id'];
+			$rules = $group['rules'] ?? '';
+			$ruleArray = array_filter(explode(',', (string)$rules));
+			if ($rules === '' || !in_array('8', $ruleArray, true)) {
+				continue;
+			}
+			$origin = $ruleArray;
+			$realRuleIds = Db::name('AdminRule')->where('src', 'in', ['contract/other/datalist','contract/other/add','contract/other/view','contract/other/del'])->column('id');
+			foreach ($realRuleIds as $ruleId) {
+				if (!in_array((string)$ruleId, $ruleArray, true)) {
+					$ruleArray[] = (string)$ruleId;
+				}
+			}
+			if ((in_array('413', $ruleArray, true) || in_array('430', $ruleArray, true)) && !in_array('436', $ruleArray, true)) {
+				$ruleArray[] = '436';
+			}
+			if ($ruleArray !== $origin) {
+				Db::name('AdminGroup')->where('id', $groupId)->update([
+					'rules' => implode(',', $ruleArray),
+					'update_time' => time(),
+				]);
+				$changed = true;
+			}
+		}
+		// 确保有一个默认审批流程
+		$cateId = (int)Db::name('FlowCate')->where('name', 'other_contract')->value('id');
+		if ($cateId > 0) {
+			$flowExists = Db::name('Flow')->where(['cate_id' => $cateId, 'delete_time' => 0])->find();
+			if (empty($flowExists)) {
+				$defaultFlow = [
+					'title' => '其他合同审批流程',
+					'cate_id' => $cateId,
+					'remark' => '系统自动创建的默认自由审批流程',
+					'check_type' => 1, // 1: 自由审批, 2: 固定流程
+					'status' => 1,
+					'admin_id' => 1, // 默认为超级管理员创建
+					'create_time' => time(),
+					'update_time' => 0,
+					'delete_time' => 0,
+				];
+				$newId = Db::name('Flow')->strict(false)->insertGetId($defaultFlow);
+				\think\facade\Log::info('OtherContract: Created default flow with ID: ' . $newId . ' for cate_id: ' . $cateId);
+				$changed = true;
+			} else {
+				\think\facade\Log::info('OtherContract: Default flow already exists for cate_id: ' . $cateId);
+			}
+		} else {
+			\think\facade\Log::error('OtherContract: FlowCate "other_contract" NOT FOUND');
+		}
+		if ($changed) {
+			clear_cache('adminMenu');
+			clear_cache('adminRules');
+			\think\facade\Cache::tag('adminMenu')->clear();
+		}
+	}
+
     public function __construct()
     {
 		parent::__construct(); // 调用父类构造函数
@@ -49,8 +335,9 @@ class Contract extends BaseController
 			$where[]=['archive_time','=',0];
 			$where[]=['stop_time','=',0];
 			$where[]=['void_time','=',0];
+			$where[]=['contract_class','=',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|customer', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -70,24 +357,16 @@ class Contract extends BaseController
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
 			if($tab == 0){
+				// 可见性过滤：同公司可见 + 参与/审核/共享人可见（管理员按当前公司锁定）
+				$this->applyVisibilityFilter(
+					$where, $whereOr,
+					'contract_admin', 'subject_id',
+					['admin_id','prepared_uid','sign_uid','keeper_uid'],
+					['share_ids','check_uids','check_history_uids'],
+					true
+				);
 				if (!empty($param['uid'])) {
 					$where[] = ['sign_uid', '=', $param['uid']];
-				}
-				else{
-					//是否是合同管理员
-					$auth = isAuth($uid,'contract_admin','conf_1');
-					if($auth == 0){
-						$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-						$dids_a = get_leader_departments($uid);
-						$dids_b = get_role_departments($uid);
-						$dids = array_merge($dids_a, $dids_b);
-						if(!empty($dids)){
-							$whereOr[] = ['did','in',$dids];
-						}
-					}
 				}
 			}
 			if($tab == 1){
@@ -117,7 +396,7 @@ class Contract extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['archive_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|customer', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -133,20 +412,14 @@ class Contract extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -166,7 +439,7 @@ class Contract extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['stop_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|customer', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -182,20 +455,14 @@ class Contract extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -214,7 +481,7 @@ class Contract extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['void_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|customer', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -230,20 +497,14 @@ class Contract extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -259,18 +520,28 @@ class Contract extends BaseController
     {
 		$param = get_params();	
         if (request()->isAjax()) {
-			if (isset($param['sign_time'])) {
-                $param['sign_time'] = strtotime($param['sign_time']);
-            }
-			if (isset($param['start_time'])) {
-                $param['start_time'] = strtotime($param['start_time']);
-            }
-            if (isset($param['end_time'])) {
-                $param['end_time'] = strtotime($param['end_time']);
-				if ($param['end_time'] <= $param['start_time']) {
-					return to_assign(1, "结束时间需要大于开始时间");
-				}
-            }
+			$param['sign_time'] = empty($param['sign_time']) ? 0 : strtotime(explode('~', str_replace(' - ', '~', $param['sign_time']))[0]);
+			$param['start_time'] = empty($param['start_time']) ? 0 : strtotime($param['start_time']);
+			$param['end_time'] = empty($param['end_time']) ? 0 : strtotime($param['end_time']);
+			if ($param['start_time'] > 0 && $param['end_time'] > 0 && $param['end_time'] <= $param['start_time']) {
+				return to_assign(1, "结束时间需要大于开始时间");
+			}
+			if (!empty($param['work_start_time'])) { $param['work_start_time'] = strtotime($param['work_start_time']); }
+			if (!empty($param['work_end_time']))   { $param['work_end_time']   = strtotime($param['work_end_time']); }
+			if (empty($param['work_start_time'])) { $param['work_start_time'] = 0; }
+			if (empty($param['work_end_time'])) { $param['work_end_time'] = 0; }
+			if (!isset($param['duration']) || $param['duration'] === '') { $param['duration'] = 0; }
+			if (!isset($param['review_type']) || $param['review_type'] === '') { $param['review_type'] = 0; }
+			if (!isset($param['cost']) || $param['cost'] === '') { $param['cost'] = 0; }
+			$param['sign_status'] = empty($param['sign_time']) ? 0 : 1;
+			$param['work_start_time'] = 0;
+			$param['work_end_time'] = 0;
+			$param['sign_uid'] = 0;
+			$param['keeper_uid'] = 0;
+			$param['supplier_manager'] = '';
+			$param['cate_id'] = 0;
+			$param['keeper_name'] = '';
+			$param['sign_name'] = '';
 			if($param['scene'] == 'add' || $param['scene'] == 'edit'){
 				$param['content'] = serialize([]);
 				if($param['types']==2){			
@@ -351,7 +622,7 @@ class Contract extends BaseController
 						return to_assign(1, '所选的机会线索已关联有销售合同，不支持关联多合同');
 					}
 				}
-				$this->model->edit($param);
+				return $this->model->edit($param);
             } else {
                 try {
                     validate(ContractValidate::class)->scene($param['scene'])->check($param);
@@ -359,14 +630,17 @@ class Contract extends BaseController
                     // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
-				if($param['chance_id']>0){
+				if(isset($param['chance_id']) && $param['chance_id']>0){
 					$has_chance = Db::name('Contract')->where(['chance_id'=>$param['chance_id'],'delete_time'=>0])->count();
 					if($has_chance>0){
 						return to_assign(1, '所选的机会线索已关联有销售合同，不支持关联多合同');
 					}
 				}
 				$param['admin_id'] = $this->uid;
-                $this->model->add($param);
+				if (empty($param['code'])) {
+					$param['code'] = gen_serial_code('cb', 'Contract');
+				}
+                return $this->model->add($param);
             }	 
         }else{
 			$id = isset($param['id']) ? $param['id'] : 0;
@@ -397,23 +671,69 @@ class Contract extends BaseController
 					}
 					$detail['content_array'] = $content_array;
 				}
-				View::assign('types', $detail['types']);
-				View::assign('codeno', $detail['code']);
-				View::assign('detail', $detail);
-				if(is_mobile()){
-					return view('qiye@/contract/contract_add');
+				$tsFields = ['work_start_time','work_end_time'];
+				foreach ($tsFields as $f) {
+					$detail[$f] = !empty($detail[$f]) && $detail[$f] > 0 ? date('Y-m-d', (int)$detail[$f]) : '';
 				}
-				return view('edit');
+				$date_range = (!empty($detail['start_time']) && !empty($detail['end_time']))
+				? $detail['start_time'].' - '.$detail['end_time'] : '';
+			View::assign('date_range', $date_range);
+			View::assign('types', $detail['types']);
+			View::assign('codeno', $detail['code']);
+			View::assign('serial_no', $detail['serial_no'] ?? '');
+			View::assign('page_title', '编辑承包合同');
+			View::assign('submit_url', '/contract/contract/add');
+			View::assign('biz_type', 'contract');
+			View::assign('subject_label', '乙方');
+			View::assign('partner_label', '甲方');
+			View::assign('partner_picker_type', 'customer');
+			View::assign('partner_placeholder', '请选择甲方');
+			View::assign('show_parent_contract', 0);
+			View::assign('parent_contracts', []);
+			View::assign('detail', $detail);
+			if(is_mobile()){
+				return view('qiye@/contract/contract_add');
 			}
+			return view('/contract/add_wizard');
+			}
+			$contract_class = isset($param['contract_class']) ? (int)$param['contract_class'] : -1;
 			$codeno='';
-			if($is_codeno==1){
+			if($contract_class === 0){
+				$codeno = gen_serial_code('CB', 'Contract');
+			} elseif($is_codeno==1){
 				$codeno = get_codeno(1);
 			}
+			$serial_no = gen_serial_code('HT', 'Contract', 'serial_no');
+			$org_name = Db::name('Enterprise')->where('status',1)->order('id asc')->value('title') ?? '';
+			if ($this->company_id > 0) {
+				$org_name = Db::name('Enterprise')->where('id', $this->company_id)->value('title') ?? $org_name;
+			}
             View::assign('codeno', $codeno);
+			View::assign('serial_no', $serial_no);
+			View::assign('org_name', $org_name);
             View::assign('id', $id);
             View::assign('types', $types);
-			if($types == 0){
+			View::assign('contract_class', $contract_class);
+			View::assign('page_title', '新增承包合同');
+			View::assign('submit_url', '/contract/contract/add');
+			View::assign('biz_type', 'contract');
+			View::assign('subject_label', '乙方');
+			View::assign('partner_label', '甲方');
+			View::assign('partner_picker_type', 'customer');
+			View::assign('partner_placeholder', '请选择甲方');
+			View::assign('show_parent_contract', 0);
+			View::assign('parent_contracts', []);
+			$login_admin = get_admin($this->uid);
+			$default_did = (int)($login_admin['did'] ?? 0);
+			$default_dept_name = $default_did > 0 ? (Db::name('Department')->where('id', $default_did)->value('title') ?? '') : '';
+			View::assign('detail', ['id'=>0,'did'=>$default_did,'sign_department'=>$default_dept_name]);
+			View::assign('date_range', '');
+			if($types == 0 && $contract_class < 0){
 				return view('add_types');
+			}
+			if($contract_class == 0){
+				if(is_mobile()){ return view('qiye@/contract/contract_add'); }
+				return view('add_wizard');
 			}
 			if(is_mobile()){
 				return view('qiye@/contract/contract_add');
@@ -445,6 +765,15 @@ class Contract extends BaseController
 			$detail['status_name'] = check_status_name($detail['check_status']);
 			$detail['cate_title'] = Db::name('ContractCate')->where(['id' => $detail['cate_id']])->value('title');
 			$detail['subject_title'] = Db::name('Enterprise')->where(['id' => $detail['subject_id']])->value('title');
+			if ($detail['project_id'] > 0) {
+				$detail['project_name'] = Db::name('Project')->where(['id' => $detail['project_id']])->value('name');
+			} else {
+				$linked = Db::name('Project')->field('id,name')->where(['contract_id' => $id, 'delete_time' => 0])->find();
+				if ($linked) {
+					$detail['project_id'] = $linked['id'];
+					$detail['project_name'] = $linked['name'];
+				}
+			}
 			//归档信息
 			if($detail['archive_uid'] > 0){
 				$detail['archive_name'] = Db::name('Admin')->where(['id' => $detail['archive_uid']])->value('name');
@@ -493,8 +822,26 @@ class Contract extends BaseController
 				$detail['seal_array'] = [];
 			}
 			
+			// 关联分包合同（contract_class=1，pid=此合同id）
+			$subcontracts = Db::name('Contract')
+				->field('id,code,name,cost,check_status')
+				->where([['delete_time','=',0],['contract_class','=',1],['pid','=',$id]])
+				->select()->toArray();
+			foreach($subcontracts as &$sc){ $sc['check_status_name']=check_status_name($sc['check_status']); }unset($sc);
+
+			// 查询合同明细和条款
+			$contract_items = Db::name('ContractItem')
+				->where(['contract_id'=>$id,'delete_time'=>0])
+				->order('sort asc,id asc')->select()->toArray();
+			$contract_terms = Db::name('ContractTerm')
+				->where(['contract_id'=>$id,'delete_time'=>0])
+				->order('sort asc,id asc')->select()->toArray();
+
 			$auth = isAuth($this->uid,'contract_admin','conf_1');
 			View::assign('detail', $detail);
+			View::assign('subcontracts', $subcontracts);
+			View::assign('contract_items', $contract_items);
+			View::assign('contract_terms', $contract_terms);
 			View::assign('auth', $auth);
 			if(is_mobile()){
 				return view('qiye@/contract/contract_view');

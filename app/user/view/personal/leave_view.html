@@ -7,8 +7,12 @@
 		<tr>
 			<td class="layui-td-gray">离职员工</td>
 			<td>{$detail.name} 「{$detail.position}」</td>
+			<td class="layui-td-gray">所属公司</td>
+			<td>{$detail.company_name|default='-'}</td>
+		</tr>
+		<tr>
 			<td class="layui-td-gray">所在部门</td>
-			<td>{$detail.department}</td>
+			<td colspan="3">{$detail.department}</td>
 		</tr>
 		<tr>
 			<td class="layui-td-gray">离职日期</td>

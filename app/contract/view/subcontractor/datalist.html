@@ -1,0 +1,109 @@
+{extend name="../../base/view/common/base" /}
+{block name="body"}
+<div class="p-page">
+	<form class="layui-form gg-form-bar border-x border-t" id="barsearchform">
+		<div class="layui-input-inline" style="width:200px;">
+			<input type="text" name="keywords" placeholder="企业名称/企业编号" class="layui-input" />
+		</div>
+		<div class="layui-input-inline" style="width:150px">
+			<button class="layui-btn layui-btn-normal" lay-submit lay-filter="table-search"><i class="layui-icon layui-icon-search mr-1"></i>搜索</button>
+			<button type="reset" class="layui-btn layui-btn-reset" lay-filter="table-reset">清空</button>
+		</div>
+	</form>
+	<table class="layui-hide" id="table_subcontractor" lay-filter="table_subcontractor"></table>
+</div>
+
+<script type="text/html" id="toolbarDemo">
+<div class="layui-btn-group">
+  	<button class="layui-btn layui-btn-sm tool-add" type="button" data-href="/contract/subcontractor/add">+ 添加分包商</button>
+</div>
+</script>
+
+<script type="text/html" id="statusTpl">
+{{#  if(d.check_status == 2){ }}
+{{#    if(d.status == 1){ }}
+<input type="checkbox" name="status" value="{{d.id}}" lay-skin="switch" lay-active="setStatus" lay-text="启用|禁用" checked>
+{{#    } else { }}
+<input type="checkbox" name="status" value="{{d.id}}" lay-skin="switch" lay-active="setStatus" lay-text="启用|禁用">
+{{#    } }}
+{{#  } else { }}
+<span class="orange">正在审批</span>
+{{#  } }}
+</script>
+{/block}
+
+{block name="script"}
+<script>
+const moduleInit = ['tool','tablePlus'];
+function gouguInit() {
+	var table = layui.tablePlus, tool = layui.tool, form = layui.form;
+
+	layui.pageTable = table.render({
+		elem: '#table_subcontractor',
+		title: '分包商列表',
+		toolbar: '#toolbarDemo',
+		url: "/contract/subcontractor/datalist",
+		page: true,
+		limit: 20,
+		cellMinWidth: 80,
+		height: 'full-120',
+		cols: [[
+			{type:'checkbox', fixed:'left'},
+			{field:'code', title:'企业编号', width:140, align:'center'},
+			{field:'title', title:'企业名称', minWidth:200},
+			{field:'status', title:'启用状态', width:110, align:'center', templet:'#statusTpl'},
+			{field:'check_status_name', title:'审批状态', width:110, align:'center', templet:function(d){
+				var statusMap = {0:'<span class=\"orange\">待审核</span>',1:'<span class=\"blue\">审核中</span>',2:'<span class=\"green\">已通过</span>',3:'<span class=\"red\">已驳回</span>',4:'<span class=\"gray\">已撤回</span>'};
+				return statusMap[d.check_status] || '未知';
+			}},
+			{field:'admin_name', title:'创建人', width:100, align:'center'},
+			{field:'department_name', title:'创建组织', width:120, align:'center'},
+			{field:'create_time_str', title:'创建日期', width:120, align:'center'},
+			{fixed:'right', title:'操作', width:180, align:'center', templet:function(d){
+				var html = '<div class="layui-btn-group">';
+				html += '<span class="layui-btn layui-btn-xs layui-bg-blue" lay-event="view">查看</span>';
+				if(d.check_status == 0 || d.check_status == 4){
+					html += '<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
+					html += '<span class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</span>';
+				}
+				if(d.check_status == 2){
+					html += '<span class="layui-btn layui-btn-xs" lay-event="edit">编辑</span>';
+				}
+				html += '</div>';
+				return html;
+			}}
+		]]
+	});
+
+	// 启用/禁用开关（仅审批通过后可用）
+	form.on('switch(setStatus)', function(obj){
+		var id = this.value;
+		var status = obj.elem.checked ? 1 : 0;
+		tool.post("/contract/subcontractor/set", {id:id, status:status}, function(e){
+			layer.msg(e.msg);
+			if(e.code != 0) layui.pageTable.reload();
+		});
+	});
+
+	table.on('tool(table_subcontractor)', function(obj){
+		if(obj.event === 'view'){
+			tool.side("/contract/subcontractor/view?id="+obj.data.id);
+		}
+		if(obj.event === 'edit'){
+			tool.side("/contract/subcontractor/add?id="+obj.data.id);
+		}
+		if(obj.event === 'del'){
+			tool.ask('确定要删除该分包商吗？', function(index){
+				tool.delete("/contract/subcontractor/del", {id:obj.data.id}, function(e){
+					layer.msg(e.msg);
+					if(e.code == 0){
+						layui.pageTable.reload();
+					}
+				});
+				layer.close(index);
+			});
+		}
+	});
+}
+</script>
+{/block}

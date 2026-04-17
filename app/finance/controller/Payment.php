@@ -56,6 +56,7 @@ class Payment extends BaseController
 			if($auth == 0){
 				$where[] = ['admin_id','=',$this->uid];
 			}
+			$this->applyCompanyFilter($where);
 			$list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         } else {

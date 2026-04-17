@@ -58,6 +58,17 @@ services:
     networks:
       - gouguoa_net
 
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: gouguoa_gotenberg
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --api-timeout=120s
+      - --libreoffice-auto-start=true
+    networks:
+      - gouguoa_net
+
 volumes:
   gouguoa_db_data:
     driver: local

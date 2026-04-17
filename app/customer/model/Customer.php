@@ -39,67 +39,26 @@ class Customer extends Model
 			->paginate(['list_rows'=> $rows])
 			->each(function ($item, $key){
 				$item->create_time = to_date($item->create_time);
-				$item->update_time = to_date($item->update_time);
-				if($item->belong_uid>0){
-					$item->belong_name = Db::name('Admin')->where('id',$item->belong_uid)->value('name');
-					$item->belong_department = Db::name('Department')->where(['id' => $item->belong_did])->value('title');
+				// 创建人
+				if($item->admin_id>0){
+					$item->admin_name = Db::name('Admin')->where('id',$item->admin_id)->value('name');
 				}
 				else{
-					$item->belong_name='-';
-					$item->belong_department='-';
+					$item->admin_name='-';
 				}
-				if($item->industry_id>0){
-					$item->industry = Db::name('Industry')->where(['id' => $item->industry_id])->value('title');
-				}
-				else{
-					$item->industry='-';
-				}
-				if($item->grade_id>0){
-					$item->grade = Db::name('CustomerGrade')->where(['id' => $item->grade_id])->value('title');
+				// 修改人
+				if($item->edit_id>0){
+					$item->update_admin_name = Db::name('Admin')->where('id',$item->edit_id)->value('name');
 				}
 				else{
-					$item->grade='-';
+					$item->update_admin_name='-';
 				}
-				if($item->source_id>0){
-					$item->source = Db::name('CustomerSource')->where(['id' => $item->source_id])->value('title');
-				}
-				else{
-					$item->source='-';
-				}
-				if($item->customer_status>0){
-					$item->customer_status_name = Db::name('BasicCustomer')->where(['id' => $item->customer_status])->value('title');
+				// 修改时间：从未修改过显示"-"
+				if($item->edit_id==0){
+					$item->update_time='-';
 				}
 				else{
-					$item->customer_status_name='-';
-				}
-				if($item->intent_status>0){
-					$item->intent_status_name = Db::name('BasicCustomer')->where(['id' => $item->intent_status])->value('title');
-				}
-				else{
-					$item->intent_status_name='-';
-				}
-				if($item->follow_time==0){
-					$item->follow_time='-';
-				}
-				else{
-					$item->follow_time = date('Y-m-d',$item->follow_time);
-				}
-				if($item->next_time==0){
-					$item->next_time='-';
-				}
-				else{
-					$item->next_time = date('Y-m-d',$item->next_time);
-				}
-				$contact = Db::name('CustomerContact')->where(['is_default'=>1,'cid' => $item->id])->find();
-				if(!empty($contact)){
-					$item->contact_name = $contact['name'];
-					$item->contact_mobile = $contact['mobile'];
-					$item->contact_email = $contact['email'];
-				}
-				else{
-					$item->contact_name = '';
-					$item->contact_mobile = '';
-					$item->contact_email = '';
+					$item->update_time = to_date($item->update_time);
 				}
 			});
 			return $list;
@@ -119,19 +78,6 @@ class Customer extends Model
 			$param['create_time'] = time();
 			$param['update_time'] = time();
 			$insertId = self::strict(false)->field(true)->insertGetId($param);
-			$contact = [
-				'name' => $param['c_name'],
-				'mobile' => $param['c_mobile'],
-				'sex' => $param['c_sex'],
-				'qq' => $param['c_qq'],
-				'wechat' => $param['c_wechat'],
-				'email' => $param['c_email'],
-				'cid' => $insertId,
-				'is_default' => 1,
-				'create_time' => time(),
-				'admin_id' => $param['admin_id']
-			];
-			Db::name('CustomerContact')->strict(false)->field(true)->insert($contact);
 			add_log('add', $insertId, $param);
 			$log=new EditLog();
 			$log->add('Customer',$insertId);
@@ -149,13 +95,13 @@ class Customer extends Model
     {
         try {
             $param['update_time'] = time();
-			$old = self::find($param['id']);
+            $old = self::find($param['id']);
             self::where('id', $param['id'])->strict(false)->field(true)->update($param);
 			add_log('edit', $param['id'], $param);
 			$log=new EditLog();
 			$log->edit('Customer',$param['id'],$param,$old);
         } catch(\Exception $e) {
-			return to_assign(1, '操作失败，原因：'.$e->getMessage());
+            return to_assign(1, '操作失败，原因：'.$e->getMessage());
         }
 		return to_assign(0,'操作成功',['return_id'=>$param['id']]);
     }
@@ -167,12 +113,6 @@ class Customer extends Model
     public function getById($id)
     {
         $info = self::find($id);
-		$info['belong_department'] = Db::name('Department')->where(['id' => $info['belong_did']])->value('title');
-		$info['belong_name'] = Db::name('Admin')->where(['id' => $info['belong_uid']])->value('name');
-		if(!empty($info['share_ids'])){
-			$share_names = Db::name('Admin')->where([['id','in',$info['share_ids']]])->column('name');
-			$info['share_names'] = implode(',',$share_names);
-		}
 		return $info;
     }
 

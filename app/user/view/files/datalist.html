@@ -10,7 +10,7 @@
 {block name="body"}
 <div class="p-page">
 	<div class="tree-left">
-		<h3>企业组织架构</h3>
+		<h3>公司 &amp; 部门</h3>
 		<div id="depament"></div>
 	</div>
 	<div class="body-table" style="margin-left:200px; overflow:hidden;">
@@ -51,6 +51,7 @@
 			</div>
 			<div class="layui-input-inline" style="width:150px;">
 				<input type="text" name="did" style="display:none;" value="0" />
+				<input type="text" name="company_id" style="display:none;" value="" />
 				<button class="layui-btn layui-btn-normal" lay-submit="" lay-filter="table-search"><i class="layui-icon layui-icon-search mr-1"></i>搜索</button>
 				<button type="reset" class="layui-btn layui-btn-reset" lay-filter="table-reset">重置</button>
 			</div>
@@ -76,20 +77,24 @@
 	function gouguInit() {
 		var table = layui.tablePlus,tool = layui.tool,tree = layui.tree,form = layui.form;			
 		$.ajax({
-			url: "/api/index/get_department_tree",
+			url: "/api/index/get_company_tree",
 			type:'get',
 			success:function(res){					
-				//仅节点左侧图标控制收缩
 				tree.render({
 					elem: '#depament',
 					data: res.trees,
-					onlyIconControl: true,  //是否仅允许节点左侧图标控制展开收缩
+					onlyIconControl: true,
 					click: function(obj){
-						//layer.msg(JSON.stringify(obj.data));
 						$('#depament').find('.layui-tree-main').removeClass('on');
 						$(obj.elem).find('.layui-tree-main').eq(0).addClass('on');
-						$('[name="did"]').val(obj.data.id);
-						layui.form.render('select');
+						var d = obj.data;
+						if (d.type === 'company') {
+							$('[name="company_id"]').val(d.company_id);
+							$('[name="did"]').val('');
+						} else {
+							$('[name="company_id"]').val(d.company_id);
+							$('[name="did"]').val(d.did);
+						}
 						$('[lay-filter="table-search"]').click();
 					}
 				});	
@@ -117,6 +122,8 @@
 			defaultToolbar: [],
 			searchreset:function(){
 				$('#depament').find('.layui-tree-main').removeClass('on');
+				$('[name="company_id"]').val('');
+				$('[name="did"]').val('0');
 			},
 			is_excel:true,
 			url: "/user/files/datalist", //数据接口	
@@ -156,7 +163,8 @@
 							return html;
 						}
 					},
-					{field: 'department',title: '所在主部门',width: 100},
+					{field: 'company_name',title: '所属公司',width: 130, templet:function(d){return d.company_name?d.company_name:'<span style="color:#ccc">未分配</span>';}},
+				{field: 'department',title: '所在主部门',width: 100},
 					{field: 'departments',title: '所在次部门',width: 160},
 					{field: 'position',title: '岗位职称',align: 'center',width: 100},
 					{field: 'entry_time',title: '入职日期',align: 'center',width: 100},

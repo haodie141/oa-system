@@ -1,0 +1,143 @@
+{extend name="../../base/view/common/base" /}
+{block name="body"}
+<style>
+.contract-card-list{padding:0 12px 12px;}
+.contract-card{background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:10px;padding:14px 18px;transition:box-shadow .2s;}
+.contract-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.1);}
+.cc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #f5f5f5;}
+.cc-left{display:flex;align-items:center;flex:1;min-width:0;gap:8px;}
+.cc-code{font-weight:600;font-size:13px;color:#1e9fff;white-space:nowrap;}
+.cc-id{color:#bbb;font-size:12px;white-space:nowrap;}
+.cc-name{font-weight:600;font-size:15px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}
+.cc-name:hover{color:#1e9fff;}
+.cc-right{display:flex;align-items:center;gap:14px;flex-shrink:0;margin-left:12px;}
+.cc-status{font-size:12px;padding:2px 8px;border-radius:3px;white-space:nowrap;}
+.cs-0{background:#f0f0f0;color:#666;}
+.cs-1,.cs-2{background:#e6f7ff;color:#1890ff;}
+.cs-3{background:#f6ffed;color:#52c41a;}
+.cs-4{background:#fff7e6;color:#fa8c16;}
+.cs-5{background:#fff1f0;color:#f5222d;}
+.cc-amount{font-size:13px;color:#666;white-space:nowrap;}
+.cc-amount b{color:#f50;font-size:15px;margin-left:3px;}
+.cc-body{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin-bottom:12px;}
+.cc-field{font-size:13px;color:#555;display:flex;align-items:flex-start;min-width:0;}
+.cc-label{color:#999;font-size:12px;white-space:nowrap;margin-right:4px;flex-shrink:0;}
+.cc-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cc-footer{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid #f5f5f5;}
+.cc-footer .layui-btn{margin:0 2px;}
+.cc-delay{color:#ff4949;font-size:12px;margin-left:6px;}
+.cc-no-data{text-align:center;padding:60px 0;color:#aaa;font-size:14px;}
+.cc-pagination{padding:8px 18px;}
+.cc-toolbar{padding:10px 18px;background:#fff;border-bottom:1px solid #eee;}
+</style>
+<div class="p-page">
+  <div class="layui-card border-x border-t" style="margin-bottom:0;box-shadow:none">
+    <div class="body-table layui-tab layui-tab-brief" lay-filter="tab">
+      <ul class="layui-tab-title"><li class="layui-this">全部</li><li>待我审批</li><li>我已审批</li></ul>
+    </div>
+  </div>
+  <form class="layui-form gg-form-bar border-x" id="barsearchform" lay-filter="barsearchform">
+    {gt name="$is_auth" value="0"}
+    <div class="layui-input-inline user-name" style="width:90px;">
+      <input type="text" name="username" placeholder="选择签定人" class="layui-input picker-admin" readonly />
+      <input type="text" name="uid" value="" style="display:none" />
+    </div>
+    {else/}
+    {gt name="$is_leader" value="0"}
+    <div class="layui-input-inline user-name" style="width:90px;">
+      <input type="text" name="username" placeholder="选择签定人" class="layui-input picker-sub" readonly />
+      <input type="text" name="uid" value="" style="display:none" />
+    </div>
+    {/gt}
+    {/gt}
+    <div class="layui-input-inline" style="width:122px;">
+      <select name="check_status"><option value="">选择审批状态</option>{volist name=":get_check_status()" id="vo"}<option value="{$key}">{$vo}</option>{/volist}</select>
+    </div>
+    <div class="layui-input-inline" style="width:175px;"><input type="text" class="layui-input" id="sign_time" placeholder="选择合同签订日期" readonly name="sign_time"></div>
+    <div class="layui-input-inline" style="width:175px;"><input type="text" class="layui-input" id="end_time" placeholder="选择合同到期日期" readonly name="end_time"></div>
+    <div class="layui-input-inline" style="width:260px;"><input type="text" name="keywords" placeholder="合同编号/合同名称/分包商名称" class="layui-input" /></div>
+    <div class="layui-input-inline" style="width:150px">
+      <input type="hidden" name="tab" value="0" />
+      <button class="layui-btn layui-btn-normal" lay-submit lay-filter="table-search"><i class="layui-icon layui-icon-search mr-1"></i>搜索</button>
+      <button type="reset" class="layui-btn layui-btn-reset" lay-filter="table-reset">清空</button>
+    </div>
+  </form>
+  <div class="cc-toolbar border-x"><button class="layui-btn layui-btn-sm" id="btn-add">+ 新增分包合同</button></div>
+  <div id="contract_list" class="contract-card-list" style="margin-top:10px;"></div>
+  <div id="contract_page" class="cc-pagination"></div>
+</div>
+{/block}
+
+{block name="script"}
+<script>
+const delay_num = {$delay_num|default=30};
+const moduleInit = ['tool','oaPicker','laydatePlus'];
+var _page = 1, _limit = 15, _tab = 0;
+function gouguInit(){
+  var form = layui.form, element = layui.element, tool = layui.tool, laydatePlus = layui.laydatePlus, oaPicker = layui.oaPicker;
+  new laydatePlus({'target':'sign_time'}); new laydatePlus({'target':'end_time'});
+  element.on('tab(tab)', function(data){ _tab=data.index; $('[name="tab"]').val(_tab); _page=1; loadCards(); });
+  form.on('submit(table-search)', function(){ _page=1; loadCards(); return false; });
+  $('[lay-filter="table-reset"]').on('click', function(){ setTimeout(function(){ _page=1; loadCards(); },100); });
+  $('#btn-add').on('click', function(){
+    layer.open({type:2,title:'新增分包合同',content:'/contract/subcontract/add?contract_class=1&types=1',area:['96%','92%'],maxmin:true,end:function(){ loadCards(); }});
+  });
+  loadCards();
+}
+function loadCards(){
+  var p = layui.form ? layui.form.val('barsearchform') : {};
+  p.page = _page; p.limit = _limit; p.tab = _tab;
+  $('#contract_list').html('<div style="text-align:center;padding:40px;color:#aaa;"><i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" style="font-size:28px;"></i></div>');
+  $.ajax({ url:'/contract/subcontract/datalist', data:p, success:function(res){
+    if(res.code==0){ renderCards(res.data||[], res.count||0); }
+    else { $('#contract_list').html('<div class="cc-no-data">加载失败</div>'); }
+  }, error:function(){ $('#contract_list').html('<div class="cc-no-data">网络错误</div>'); }});
+}
+function renderCards(list, total){
+  if(!list.length){ $('#contract_list').html('<div class="cc-no-data"><i class="layui-icon layui-icon-face-cry" style="font-size:40px;display:block;margin-bottom:8px;"></i>暂无合同数据</div>'); $('#contract_page').html(''); return; }
+  var html=''; list.forEach(function(d){ html+=buildCard(d); });
+  $('#contract_list').html(html);
+  layui.laypage.render({elem:'contract_page',count:total,curr:_page,limit:_limit,jump:function(obj,first){ if(!first){_page=obj.curr;loadCards();} }});
+  bindEvents();
+}
+function buildCard(d){
+  var canEdit=(d.check_status==0||d.check_status==4);
+  var delay='';
+  if(d.delay!=null&&d.delay>0&&d.delay<delay_num) delay='<span class="cc-delay">'+d.delay+'天后到期</span>';
+  else if(d.delay==0) delay='<span class="cc-delay">已过期</span>';
+  return '<div class="contract-card">'
+    +'<div class="cc-header"><div class="cc-left">'
+    +'<span class="cc-code">'+eh(d.code)+'</span><span class="cc-id">#'+d.id+'</span>'
+    +'<span class="cc-name" data-id="'+d.id+'">'+eh(d.name)+'</span>'
+    +'</div><div class="cc-right">'
+    +'<span class="cc-status cs-'+d.check_status+'">'+eh(d.status_name)+'</span>'
+    +'<span class="cc-amount">合同总价 <b>'+fm(d.cost)+'</b> 元</span>'
+    +'</div></div>'
+    +'<div class="cc-body">'
+    +'<div class="cc-field"><span class="cc-label">甲方</span><span class="cc-val" title="'+eh(d.subject_title)+'">'+eh(d.subject_title||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">乙方(分包商)</span><span class="cc-val" title="'+eh(d.customer)+'">'+eh(d.customer||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">项目名称</span><span class="cc-val" title="'+eh(d.project_name)+'">'+eh(d.project_name||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">签订日期</span><span class="cc-val">'+eh(d.sign_time||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">母合同</span><span class="cc-val" title="'+eh(d.parent_name)+'">'+eh(d.parent_name||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">合同所属部门</span><span class="cc-val" title="'+eh(d.department_company_name)+'">'+eh(d.department_company_name||'-')+'</span></div>'
+    +'<div class="cc-field"><span class="cc-label">有效期</span><span class="cc-val">'+eh(d.interval_time||'-')+delay+'</span></div>'
+    +'</div>'
+    +'<div class="cc-footer"><div class="cc-fl"></div><div class="cc-fr">'
+    +'<button class="layui-btn layui-btn-sm layui-btn-normal" data-ev="view" data-id="'+d.id+'">详情</button>'
+    +(canEdit?'<button class="layui-btn layui-btn-sm" data-ev="edit" data-id="'+d.id+'">编辑</button><button class="layui-btn layui-btn-danger layui-btn-sm" data-ev="del" data-id="'+d.id+'">删除</button>':'')
+    +'</div></div></div>';
+}
+function bindEvents(){
+  var tool=layui.tool;
+  $('#contract_list').off('click','[data-ev]').on('click','[data-ev]',function(e){
+    e.stopPropagation(); var ev=$(this).data('ev'), id=$(this).data('id');
+    if(ev==='view'){ tool.side('/contract/subcontract/view?id='+id); }
+    else if(ev==='edit'){ layer.open({type:2,title:'编辑分包合同',content:'/contract/subcontract/add?id='+id,area:['96%','92%'],maxmin:true,end:function(){loadCards();}}); }
+    else if(ev==='del'){ layer.confirm('确定要删除该合同吗?',{icon:3,title:'提示'},function(idx){ tool.delete('/contract/subcontract/del',{id:id},function(r){layer.msg(r.msg);if(r.code==0)loadCards();}); layer.close(idx); }); }
+  });
+  $('#contract_list').off('click','.cc-name').on('click','.cc-name',function(){ tool.side('/contract/subcontract/view?id='+$(this).data('id')); });
+}
+function eh(s){ if(s==null||s===undefined)return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fm(n){ if(n==null)return '0.00'; return parseFloat(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+</script>
+{/block}

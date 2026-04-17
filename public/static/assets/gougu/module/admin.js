@@ -226,18 +226,16 @@ layui.define([], function (exports) {
 		officeView:function (id,mode){
 			layer.open({
 				type: 2,
-				title: 'OFFICE文件查看（当前使用的是微软官方的OFFICE接口，服务器需要连接外网才能查看）',
+				title: 'OFFICE文件查看',
 				id:'officeView',
 				shadeClose: false,
-				maxmin: false, //开启最大化最小化按钮
+				maxmin: true,
 				area: ['100%', window.innerHeight+'px'],
 				offset: 'b',
-				//zIndex:2999,
-				resize:false,
+				resize:true,
 				anim: 2,
 				scrollbar:false,
-				//content: '/api/office/view?id='+id+'&mode='+mode,
-				content: '/api/office/officeapps?id='+id+'&mode='+mode,
+				content: '/api/office/view?id='+id+'&mode='+mode,
 				cancel: function(index, layero, that){
 					//layer.msg('文件在后台保存中，请稍再查看或下载...', {time: 3*1000});
 				}

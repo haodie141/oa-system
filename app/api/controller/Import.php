@@ -68,7 +68,7 @@ class Import extends BaseController
 		}
         try {
             // 验证文件大小，名称等是否正确
-            validate(['file' => 'filesize:51200|fileExt:xls,xlsx'])->check($file);
+            validate(['file' => 'filesize:102400|fileExt:xls,xlsx'])->check($file);
 			// 日期前綴
 			 $dataPath = date('Ym');
 			 $md5 = $file[0]->hash('md5');
@@ -84,86 +84,123 @@ class Import extends BaseController
             }
             $objReader->setReadDataOnly(TRUE);
 			$path = get_config('filesystem.disks.public.url');
-            // 读取文件，tp6默认上传的文件，在runtime的相应目录下，可根据实际情况自己更改
             $objPHPExcel = $objReader->load('.'.$path . '/' .$savename);
-            $sheet = $objPHPExcel->getSheet(0);   //excel中的第一张sheet
-            $highestRow = $sheet->getHighestRow();       // 取得总行数
-            $highestColumn = $sheet->getHighestColumn();   // 取得总列数
+            $sheet = $objPHPExcel->getSheet(0);
+            $highestRow = $sheet->getHighestRow();
+            $highestColumn = $sheet->getHighestColumn();
             Coordinate::columnIndexFromString($highestColumn);
-            $lines = $highestRow - 1;
+            $lines = $highestRow - 2;
             if ($lines <= 0) {
 				return to_assign(1, '数据不能为空');
-                exit();
             }
 			$sex_array=['未知','男','女'];
 			$type_array=['未知','正式','试用','实习'];
+			$is_staff_array=['未知','企业员工','劳动派遣','兼职人员'];
 			$mobile_array = Db::name('Admin')->where([['status','>=',0],['delete_time','=',0]])->column('mobile');
 			$email_array = Db::name('Admin')->where([['status','>=',0],['delete_time','=',0]])->column('email');
 			$username_array = Db::name('Admin')->where([['status','>=',0],['delete_time','=',0]])->column('username');
 			$department_array = Db::name('Department')->where(['status' => 1])->column('title', 'id');
 			$position_array = Db::name('Position')->where(['status' => 1])->column('title', 'id');
-            //循环读取excel表格，整合成数组。如果是不指定key的二维，就用$data[i][j]表示。
+			$company_array = Db::name('Enterprise')->where(['status' => 1])->column('title', 'id');
+
+			$act = $objPHPExcel->getActiveSheet();
+            //循环读取excel表格，第1行为说明，第2行为表头，第3行起为数据
             for ($j = 3; $j <= $highestRow; $j++) {
 				$salt = set_salt(20);
 				$reg_pwd  = '123456';
-				$name = $objPHPExcel->getActiveSheet()->getCell("A" . $j)->getValue();
+				$name = $act->getCell("A" . $j)->getValue();
 				if(empty($name)){
 					continue;
 				}
 				$char = mb_substr($name, 0, 1, 'utf-8');
-				$sex = array_search_plus($sex_array,$objPHPExcel->getActiveSheet()->getCell("D" . $j)->getValue());
-				$department = array_search_plus($department_array,$objPHPExcel->getActiveSheet()->getCell("E" . $j)->getValue());
-				$position = array_search_plus($position_array,$objPHPExcel->getActiveSheet()->getCell("f" . $j)->getValue());
-				$type = array_search_plus($type_array,$objPHPExcel->getActiveSheet()->getCell("G" . $j)->getValue());
+				$mobile = $act->getCell("B" . $j)->getValue();
+				$email = $act->getCell("C" . $j)->getValue();
+				$sex = array_search_plus($sex_array, $act->getCell("D" . $j)->getValue());
+				$department = array_search_plus($department_array, $act->getCell("E" . $j)->getValue());
+				$position = array_search_plus($position_array, $act->getCell("F" . $j)->getValue());
+				$type = array_search_plus($type_array, $act->getCell("G" . $j)->getValue());
+				$is_staff = array_search_plus($is_staff_array, $act->getCell("H" . $j)->getValue());
+				$entry_time_val = $act->getCell("I" . $j)->getValue();
+				$company = array_search_plus($company_array, $act->getCell("J" . $j)->getValue());
+				$job_number = $act->getCell("K" . $j)->getValue();
+				$idcard = $act->getCell("L" . $j)->getValue();
+				$birthday = $act->getCell("M" . $j)->getValue();
+				$native_place = $act->getCell("N" . $j)->getValue();
+				$nation = $act->getCell("O" . $j)->getValue();
+				$education = $act->getCell("P" . $j)->getValue();
+				$graduate_school = $act->getCell("Q" . $j)->getValue();
+				$speciality = $act->getCell("R" . $j)->getValue();
+				$contact = $act->getCell("S" . $j)->getValue();
+				$contact_mobile = $act->getCell("T" . $j)->getValue();
+				$home_address = $act->getCell("U" . $j)->getValue();
+
 				$username = Pinyin::name($name,'none')->join('');
-				//$username = implode('-', $pinyinname);
-				$mobile = $objPHPExcel->getActiveSheet()->getCell("B" . $j)->getValue();
-				$email = $objPHPExcel->getActiveSheet()->getCell("C" . $j)->getValue();
+
+				// 验证手机号
 				$file_check['mobile'] = $mobile;
-				$file_check['email'] = $email;
-				$validate_mobile = \think\facade\Validate::rule([
-					'mobile' => 'require|mobile',
-				]);
-				$validate_email = \think\facade\Validate::rule([
-					'email' => 'email',
-				]);
+				$validate_mobile = \think\facade\Validate::rule(['mobile' => 'require|mobile']);
 				if (!$validate_mobile->check($file_check)) {
-					return to_assign(1, '第'.($j - 2).'行的手机号码的格式错误');
+					return to_assign(1, '第'.($j - 2).'行的手机号码格式错误');
 				}
-				else{
-					if(in_array($mobile,$mobile_array)){
-						return to_assign(1, '第'.($j - 2).'行的手机号码已存在或者重复');
-					}
-					else{
-						array_push($mobile_array,$mobile);
-					}
+				if(in_array($mobile,$mobile_array)){
+					return to_assign(1, '第'.($j - 2).'行的手机号码已存在或者重复');
 				}
+				array_push($mobile_array,$mobile);
+
+				// 验证邮箱
 				if(!empty($email)){
+					$file_check['email'] = $email;
+					$validate_email = \think\facade\Validate::rule(['email' => 'email']);
 					if (!$validate_email->check($file_check)) {
-						return to_assign(1, '第'.($j - 2).'行的电子邮箱的格式错误');
+						return to_assign(1, '第'.($j - 2).'行的电子邮箱格式错误');
 					}
-					else{
-						if(in_array($email,$email_array)){
-							return to_assign(1, '第'.($j - 2).'行的电子邮箱已存在或者重复');
-						}
-						else{
-							array_push($email_array,$email);
-						}
+					if(in_array($email,$email_array)){
+						return to_assign(1, '第'.($j - 2).'行的电子邮箱已存在或者重复');
 					}
+					array_push($email_array,$email);
 				}
 				else{
 					$email='';
 				}
+
+				// 验证必填字段
 				if(empty($department)){
-					return to_assign(1, '第'.($j - 2).'行的所在部门错误');
+					return to_assign(1, '第'.($j - 2).'行的所在部门不存在，请检查是否与系统中的部门名称一致');
 				}
 				if(empty($position)){
-					return to_assign(1, '第'.($j - 2).'行的所属职位错误');
+					return to_assign(1, '第'.($j - 2).'行的所属职位不存在，请检查是否与系统中的职位名称一致');
 				}
-				
+				if(empty($type)){
+					return to_assign(1, '第'.($j - 2).'行的员工类型错误，请填写：正式/试用/实习');
+				}
+
+				// 入职日期
+				$entry_time = 0;
+				if(!empty($entry_time_val)){
+					if(is_numeric($entry_time_val)){
+						$entry_time = Shared::excelToTimestamp($entry_time_val,'Asia/Shanghai');
+					}
+					else{
+						$entry_time = strtotime($entry_time_val);
+					}
+				}
+
+				// 出生日期
+				$birthday_str = '';
+				if(!empty($birthday)){
+					if(is_numeric($birthday)){
+						$dt = Shared::excelToTimestamp($birthday,'Asia/Shanghai');
+						$birthday_str = date('Y-m-d', $dt);
+					}
+					else{
+						$birthday_str = $birthday;
+					}
+				}
+
 				$newusername = $this->check_name($username,$username_array);
-				array_push($username_array,$newusername);				
-                $data[$j - 3] = [		
+				array_push($username_array,$newusername);
+
+                $data[$j - 3] = [
                     'name' => $name,
                     'nickname' => $name,
                     'mobile' => $mobile,
@@ -172,7 +209,20 @@ class Import extends BaseController
                     'did' => $department,
                     'position_id' => $position,
                     'type' => $type,
-					'entry_time' => Shared::excelToTimestamp($objPHPExcel->getActiveSheet()->getCell("H" . $j)->getValue(),'Asia/Shanghai'),
+                    'is_staff' => $is_staff > 0 ? $is_staff : 1,
+					'entry_time' => $entry_time,
+					'company_id' => $company > 0 ? $company : 0,
+					'job_number' => $job_number ?: '',
+					'idcard' => $idcard ?: '',
+					'birthday' => $birthday_str,
+					'native_place' => $native_place ?: '',
+					'nation' => $nation ?: '',
+					'education' => $education ?: '',
+					'graduate_school' => $graduate_school ?: '',
+					'speciality' => $speciality ?: '',
+					'contact' => $contact ?: '',
+					'contact_mobile' => $contact_mobile ?: '',
+					'home_address' => $home_address ?: '',
 					'username' => $newusername,
                     'salt' => $salt,
 					'pwd' => set_password($reg_pwd, $salt),
@@ -180,12 +230,10 @@ class Import extends BaseController
                     'thumb' => $this->to_avatars($char)
                 ];
             }
-           //dd($data);exit;
 			$count=0;
-			foreach ($data as $a => $aa) {	
+			foreach ($data as $a => $aa) {
 				$aid = Admin::strict(false)->field(true)->insertGetId($aa);
 				if($aid>0){
-					//Db::name('DepartmentAdmin')->insert(['admin_id'=>$aid,'department_id'=>$aa['did'],'create_time' => time()]);
 					$count++;
 				}
 			}

@@ -35,6 +35,9 @@
 			}
 			, cols: [[
 				 { field: 'id', width: 80, title: 'ID号', align: 'center' }
+				, { field: 'company_name', title: '所属公司', width: 160, templet: function(d){
+					return d.company_name ? d.company_name : '<span style="color:#ccc">未分配</span>';
+				}}
 				, { field: 'pid', title: '上级部门ID',width: 90, align: 'center'}
 				, { field: 'title', title: '部门名称'}
 				, { field: 'sort', title: '排序',width: 60, align: 'center'}

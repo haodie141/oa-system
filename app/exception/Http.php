@@ -11,6 +11,11 @@ class Http extends Handle
 {
 	public function render($request, Throwable $e): Response
     {
+        // 临时打印详细错误，帮助定位 deleteRuntimeDir 来源
+        if ($e->getCode() == 0 && strpos($e->getMessage(), 'deleteRuntimeDir') !== false) {
+            return response('Error: ' . $e->getMessage() . '<br>File: ' . $e->getFile() . ':' . $e->getLine() . '<br>Trace: <pre>' . $e->getTraceAsString() . '</pre>', 500);
+        }
+
         // 参数验证错误
         if ($e instanceof ValidateException) {
             //return json($e->getError(), 422);

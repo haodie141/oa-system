@@ -37,7 +37,7 @@ class IndexValidate extends Validate
 	];
 	
     protected $scene = [
-        'add' => ['title'],
-        'edit' => ['title', 'id'],
+        'add' => ['name'],
+        'edit' => ['name', 'id'],
     ];
 }

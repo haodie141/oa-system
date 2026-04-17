@@ -103,7 +103,7 @@ class Index extends BaseController
 				$data['filename'] = $filename;
 				$data['sha1'] = $sha1;
 				$data['md5'] = $md5;
-				$data['module'] = \think\facade\App::initialize()->http->getName();
+				$data['module'] = app('http')->getName();
 				$data['action'] = app('request')->action();
 				$data['uploadip'] = app('request')->ip();
 				$data['create_time'] = time();
@@ -246,7 +246,7 @@ class Index extends BaseController
 					$fileinfo['filename'] = date('Ym').'/'.$saveName;
 					$fileinfo['sha1'] = $data['file_id'];
 					$fileinfo['md5'] = $data['file_id'];
-					$fileinfo['module'] = \think\facade\App::initialize()->http->getName();
+					$fileinfo['module'] = app('http')->getName();
 					$fileinfo['action'] = app('request')->action();
 					$fileinfo['uploadip'] = app('request')->ip();
 					$fileinfo['create_time'] = time();
@@ -322,6 +322,17 @@ class Index extends BaseController
     }
 
 
+    // 修复审批流程
+    public function fix_flow()
+    {
+        try {
+            \app\contract\controller\Contract::ensureOtherModuleNodes();
+            return to_assign(0, '审批流程初始化成功');
+        } catch (\Throwable $e) {
+            return to_assign(1, '初始化失败: ' . $e->getMessage());
+        }
+    }
+
     //清空缓存
     public function cache_clear()
     {
@@ -391,6 +402,67 @@ class Index extends BaseController
         $list = get_tree($department);
         $data['trees'] = $list;
         return json($data);
+    }
+
+    //获取公司树形节点列表（完整递归：总公司→分公司→部门→子部门），用于人事管理各模块左侧tree组件
+    public function get_company_tree()
+    {
+        $companies = Db::name('Enterprise')->where('status', 1)->order('id asc')->select()->toArray();
+        $allDepts  = Db::name('Department')->where('status', 1)->order('sort desc,id asc')->select()->toArray();
+
+        // 递归构建部门子树（pid为父部门id，company_id向下传递）
+        $buildDeptChildren = function(int $parentDeptId, int $companyId) use (&$buildDeptChildren, $allDepts): array {
+            $children = [];
+            foreach ($allDepts as $d) {
+                if ((int)$d['pid'] === $parentDeptId && (int)$d['company_id'] === $companyId) {
+                    $children[] = [
+                        'id'         => 'd_' . $d['id'],
+                        'title'      => $d['title'],
+                        'did'        => (int)$d['id'],
+                        'company_id' => $companyId,
+                        'type'       => 'department',
+                        'children'   => $buildDeptChildren((int)$d['id'], $companyId),
+                    ];
+                }
+            }
+            return $children;
+        };
+
+        // 递归构建公司子树（pid为父公司id）
+        $buildCompanyChildren = function(int $parentCompanyId) use (&$buildCompanyChildren, $companies, $allDepts, $buildDeptChildren): array {
+            $nodes = [];
+            foreach ($companies as $c) {
+                if ((int)$c['pid'] === $parentCompanyId) {
+                    $cid = (int)$c['id'];
+                    // 该公司下的顶级部门（pid=0 且 company_id=cid）
+                    $topDepts = [];
+                    foreach ($allDepts as $d) {
+                        if ((int)$d['company_id'] === $cid && (int)$d['pid'] === 0) {
+                            $topDepts[] = [
+                                'id'         => 'd_' . $d['id'],
+                                'title'      => $d['title'],
+                                'did'        => (int)$d['id'],
+                                'company_id' => $cid,
+                                'type'       => 'department',
+                                'children'   => $buildDeptChildren((int)$d['id'], $cid),
+                            ];
+                        }
+                    }
+                    $nodes[] = [
+                        'id'         => 'c_' . $cid,
+                        'title'      => $c['title'],
+                        'company_id' => $cid,
+                        'type'       => 'company',
+                        'spread'     => true,
+                        'children'   => array_merge($buildCompanyChildren($cid), $topDepts),
+                    ];
+                }
+            }
+            return $nodes;
+        };
+
+        $trees = $buildCompanyChildren(0);
+        return json(['trees' => $trees]);
     }
 	
     //获取下属部门树形节点列表，用于tree前端组件

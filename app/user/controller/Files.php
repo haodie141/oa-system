@@ -56,12 +56,18 @@ class Files extends BaseController
 				];
 				$whereOr =[$map1,$map2];
             }
+			if (!empty($param['company_id'])) {
+				$where[] = ['a.company_id', '=', (int)$param['company_id']];
+			} elseif ($this->company_id > 0) {
+				$where[] = ['a.company_id', '=', $this->company_id];
+			}
 			$where[] = ['a.id', '>', 1];
 			$list = AdminList::alias('a')
 				->with('departments')
-				->field('a.*,p.title as position,d.title as department')
+				->field('a.*,p.title as position,d.title as department,e.title as company_name')
 				->join('Department d', 'd.id = a.did','left')
 				->join('Position p', 'p.id = a.position_id','left')
+				->join('Enterprise e', 'e.id = a.company_id','left')
 				->where($where)
 				->where(function ($query) use($whereOr) {
 					if (!empty($whereOr)){

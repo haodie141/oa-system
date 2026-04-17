@@ -27,13 +27,16 @@ class PurchaseValidate extends Validate
 	
 	protected function checkNumer($value,$rule,$data=[])
 	{
+		if ($value === '' || $value === null) {
+			return true;
+		}
 		return is_numeric($value);
 	}
 	
     protected $rule = [
 		'code' => 'require|checkOne',
 		'name' => 'require',
-        'cost'   => 'require|checkNumer',
+        'cost'   => 'checkNumer',
 		'id' => 'require',
 	];
 
@@ -41,7 +44,6 @@ class PurchaseValidate extends Validate
 		'name.require' => '合同名称不能为空',
 		'code.require' => '合同编码不能为空',
 		'code.checkOne' => '同样的合同编码已经存在',
-        'cost.require' => '合同金额不能为空',
         'cost.checkNumer' => '合同金额只能是数字',
 		'id.require' => '缺少更新条件',
 	];

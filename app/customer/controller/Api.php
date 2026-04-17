@@ -28,6 +28,7 @@ class Api extends BaseController
     {
         $param = get_params();
 		$uid = $this->uid;
+		$fromContract = !empty($param['from']) && $param['from'] === 'contract';
 		$where = array();
 		$whereOr = array();
 		if (!empty($param['keywords'])) {
@@ -42,6 +43,9 @@ class Api extends BaseController
 		else{
 			//是否是客户管理员
 			$auth = isAuth($uid,'customer_admin','conf_1');
+			if ($auth == 0 && $fromContract) {
+				$auth = 1;
+			}
 			if($auth == 0){
 				$whereOr[] = ['belong_uid','=',$uid];
 				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
@@ -56,7 +60,7 @@ class Api extends BaseController
 		
 		$model = new Customer();
 		$list = $model->datalist($param,$where,$whereOr);
-        table_assign(0, '', $list);
+        return table_assign(0, '', $list);
     }
 	//分配客户
 	public function distribute()

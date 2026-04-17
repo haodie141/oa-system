@@ -27,7 +27,12 @@ class Department extends BaseController
     public function index()
     {
         if (request()->isAjax()) {
-            $list = Db::name('Department')->order('sort desc,id asc')->select()->toArray();
+            $list = Db::name('Department')
+				->alias('d')
+				->field('d.*,e.title as company_name')
+				->join('Enterprise e','e.id=d.company_id','left')
+				->order('d.sort desc,d.id asc')
+				->select()->toArray();
 			foreach ($list as $key => &$v) {
 				$admin_array = Db::name('Admin')->where([['id','in',$v['leader_ids']]])->column('name');
 				$v['leader'] = split_array_field($admin_array);
@@ -79,6 +84,8 @@ class Department extends BaseController
             $id = isset($param['id']) ? $param['id'] : 0;
             $pid = isset($param['pid']) ? $param['pid'] : 0;
             $department = set_recursion(get_department());
+            $enterprise_list = Db::name('Enterprise')->where('status',1)->order('id asc')->select()->toArray();
+            View::assign('enterprise_list', $enterprise_list);
             if ($id > 0) {
                 $detail = Db::name('Department')->where(['id' => $id])->find();
 				//获取子部门

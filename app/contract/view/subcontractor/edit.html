@@ -1,0 +1,277 @@
+{extend name="../../base/view/common/base" /}
+{block name="body"}
+<div class="layui-form p-4" lay-filter="webform">
+	<h3 class="pb-3">编辑分包商</h3>
+	<input type="hidden" name="id" value="{$detail.id}">
+	<table class="layui-table layui-table-form">
+		<tr>
+			<td class="layui-td-gray-2">企业编号</td>
+			<td>{$detail.code}<input type="hidden" name="code" value="{$detail.code}"></td>
+			<td class="layui-td-gray-2">企业名称<font>*</font></td>
+			<td><input type="text" name="title" value="{$detail.title}" lay-verify="required" lay-reqText="请输入企业名称" placeholder="请输入企业名称" class="layui-input"></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray-2">统一社会信用代码<font>*</font></td>
+			<td><input type="text" name="credit_code" value="{$detail.credit_code}" lay-verify="required" lay-reqText="请输入统一社会信用代码" placeholder="请输入统一社会信用代码" class="layui-input"></td>
+			<td class="layui-td-gray-2">法定代表人<font>*</font></td>
+			<td><input type="text" name="legal_person" value="{$detail.legal_person}" lay-verify="required" lay-reqText="请输入法定代表人" placeholder="请输入法定代表人" class="layui-input"></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray-2">纳税人身份</td>
+			<td>
+				<select name="taxpayer_type">
+					<option value="">请选择纳税人身份</option>
+					<option value="一般纳税人" {if condition="$detail.taxpayer_type == '一般纳税人'"}selected{/if}>一般纳税人</option>
+					<option value="小规模纳税人" {if condition="$detail.taxpayer_type == '小规模纳税人'"}selected{/if}>小规模纳税人</option>
+				</select>
+			</td>
+			<td></td>
+			<td></td>
+		</tr>
+	</table>
+
+	<h3 class="pb-3 pt-4">银行信息</h3>
+	<div class="layui-form-item">
+		<table class="layui-table" id="bank-table">
+			<thead>
+				<tr>
+					<th width="160">开户行</th>
+					<th width="160">银行账号</th>
+					<th width="120">账户名称</th>
+					<th width="180">开户行地址</th>
+					<th width="120">备注</th>
+					<th width="80">操作</th>
+				</tr>
+			</thead>
+			<tbody id="bank-tbody"></tbody>
+		</table>
+		<button type="button" class="layui-btn layui-btn-sm" id="add-bank-btn"><i class="layui-icon">&#xe654;</i>添加银行</button>
+	</div>
+
+	<h3 class="pb-3 pt-4">证照上传</h3>
+	<div class="layui-form-item">
+		<div class="layui-row layui-col-space16">
+			<div class="layui-col-md4">
+				<div class="layui-card border" style="margin-bottom:0;">
+					<div class="layui-card-header" style="height:36px;line-height:36px;">营业执照上传</div>
+					<div class="layui-card-body" style="padding:8px;min-height:80px;">
+						<div id="uploadBoxBusiness">
+							<input type="hidden" data-type="file" name="file_business_ids" value="{$detail.file_business_ids}">
+							<button type="button" class="layui-btn layui-btn-xs" id="uploadBtnBusiness"><i class="layui-icon">&#xe654;</i>上传</button>
+							{notempty name="$detail.file_business_array"}
+							{volist name="$detail.file_business_array" id="vo"}
+							<div class="layui-col-md12" style="margin-top:4px;" id="uploadFile{$vo.id}">{:file_card($vo,'edit')}</div>
+							{/volist}
+							{/notempty}
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="layui-col-md4">
+				<div class="layui-card border" style="margin-bottom:0;">
+					<div class="layui-card-header" style="height:36px;line-height:36px;">分包资质上传</div>
+					<div class="layui-card-body" style="padding:8px;min-height:80px;">
+						<div id="uploadBoxQualification">
+							<input type="hidden" data-type="file" name="file_qualification_ids" value="{$detail.file_qualification_ids}">
+							<button type="button" class="layui-btn layui-btn-xs" id="uploadBtnQualification"><i class="layui-icon">&#xe654;</i>上传</button>
+							{notempty name="$detail.file_qualification_array"}
+							{volist name="$detail.file_qualification_array" id="vo"}
+							<div class="layui-col-md12" style="margin-top:4px;" id="uploadFile{$vo.id}">{:file_card($vo,'edit')}</div>
+							{/volist}
+							{/notempty}
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="layui-col-md4">
+				<div class="layui-card border" style="margin-bottom:0;">
+					<div class="layui-card-header" style="height:36px;line-height:36px;">纳税人证明上传</div>
+					<div class="layui-card-body" style="padding:8px;min-height:80px;">
+						<div id="uploadBoxTax">
+							<input type="hidden" data-type="file" name="file_tax_ids" value="{$detail.file_tax_ids}">
+							<button type="button" class="layui-btn layui-btn-xs" id="uploadBtnTax"><i class="layui-icon">&#xe654;</i>上传</button>
+							{notempty name="$detail.file_tax_array"}
+							{volist name="$detail.file_tax_array" id="vo"}
+							<div class="layui-col-md12" style="margin-top:4px;" id="uploadFile{$vo.id}">{:file_card($vo,'edit')}</div>
+							{/volist}
+							{/notempty}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<h3 class="pb-3 pt-4">审批流程</h3>
+	<div id="checkBox" data-status="0" data-id="0" data-checkflowid="0" class="px-3 pb-3"></div>
+
+	<div class="pt-3">
+		<button class="layui-btn layui-btn-normal" lay-submit lay-filter="checkform">立即提交</button>
+		<button type="reset" class="layui-btn layui-btn-primary">重置</button>
+	</div>
+</div>
+{/block}
+
+{block name="script"}
+<script>
+const moduleInit = ['tool','uploadPlus','oaCheck'];
+var bankIndex = 0;
+var existingBanks = {:json_encode($detail.banks ?? [])};
+function gouguInit() {
+	var form = layui.form, tool = layui.tool, uploadPlus = layui.uploadPlus, oaCheck = layui.oaCheck;
+
+	function normalizeResponse(res) {
+		if (typeof res === 'string') {
+			try {
+				return JSON.parse(res);
+			} catch (err) {
+				console.log(res);
+				return null;
+			}
+		}
+		return res;
+	}
+
+	// 营业执照上传
+	var uploadBusiness = new uploadPlus({
+		"target": 'uploadBtnBusiness',
+		"targetBox": 'uploadBoxBusiness'
+	});
+	// 分包资质上传
+	var uploadQualification = new uploadPlus({
+		"target": 'uploadBtnQualification',
+		"targetBox": 'uploadBoxQualification'
+	});
+	// 纳税人证明上传
+	var uploadTax = new uploadPlus({
+		"target": 'uploadBtnTax',
+		"targetBox": 'uploadBoxTax'
+	});
+
+	// 初始化审批组件
+	oaCheck.init({
+		check_name:'subcontractor',
+		check_btn:0
+	});
+
+	// 银行信息
+	function addBankRow(data){
+		data = data || {};
+		var idx = bankIndex++;
+		var tr = '<tr data-idx="'+idx+'">'
+			+'<td><input type="text" name="banks['+idx+'][bank_name]" value="'+(data.bank_name||'')+'" placeholder="开户行" class="layui-input" style="width:140px;"></td>'
+			+'<td><input type="text" name="banks['+idx+'][bank_account]" value="'+(data.bank_account||'')+'" placeholder="银行账号" class="layui-input" style="width:140px;"></td>'
+			+'<td><input type="text" name="banks['+idx+'][account_name]" value="'+(data.account_name||'')+'" placeholder="账户名称" class="layui-input" style="width:100px;"></td>'
+			+'<td><input type="text" name="banks['+idx+'][bank_address]" value="'+(data.bank_address||'')+'" placeholder="开户行地址" class="layui-input" style="width:160px;"></td>'
+			+'<td><input type="text" name="banks['+idx+'][remark]" value="'+(data.remark||'')+'" placeholder="备注" class="layui-input" style="width:100px;"></td>'
+			+'<td><button type="button" class="layui-btn layui-btn-danger layui-btn-xs del-bank-btn">删除</button></td>'
+			+'</tr>';
+		$('#bank-tbody').append(tr);
+	}
+
+	// 加载已有银行数据
+	if(existingBanks.length > 0){
+		existingBanks.forEach(function(b){ addBankRow(b); });
+	}
+
+	$('#add-bank-btn').on('click', function(){ addBankRow(); });
+	$(document).on('click', '.del-bank-btn', function(){ $(this).closest('tr').remove(); });
+
+	// 监听提交：先保存分包商，再提交审批
+	form.on('submit(checkform)', function(data){
+		// 收集银行信息
+		var banks = [];
+		$('#bank-tbody tr').each(function(){
+			var row = {};
+			$(this).find('input').each(function(){
+				var name = $(this).attr('name') || '';
+				var m = name.match(/banks\[\d+\]\[(\w+)\]/);
+				if(m) row[m[1]] = $(this).val();
+			});
+			if(row.bank_name || row.bank_account) banks.push(row);
+		});
+
+		var postData = {
+			id: $('[name="id"]').val(),
+			title: $.trim($('[name="title"]').val()),
+			credit_code: $.trim($('[name="credit_code"]').val()),
+			legal_person: $.trim($('[name="legal_person"]').val()),
+			taxpayer_type: $('[name="taxpayer_type"]').val() || '',
+			file_business_ids: $('[name="file_business_ids"]').val() || '',
+			file_qualification_ids: $('[name="file_qualification_ids"]').val() || '',
+			file_tax_ids: $('[name="file_tax_ids"]').val() || '',
+			banks: JSON.stringify(banks)
+		};
+
+		if(!postData.title){
+			layer.msg('请输入企业名称');
+			return false;
+		}
+		if(!postData.credit_code){
+			layer.msg('请输入统一社会信用代码');
+			return false;
+		}
+		if(!postData.legal_person){
+			layer.msg('请输入法定代表人');
+			return false;
+		}
+
+		// 收集审批信息
+		var flow_id = $('#checkBox').find('[name="flow_id"]').val();
+		var checkUidsInput = $('#checkBox').find('[name="check_uids"]');
+		var checkUamesInput = $('#checkBox').find('[name="check_uames"]');
+		var check_uids = checkUidsInput.length > 0 ? checkUidsInput.val() : '';
+		var check_uames = checkUamesInput.length > 0 ? checkUamesInput.val() : '';
+		var check_copy_uids = $('#checkBox').find('[name="check_copy_uids"]').val() || '';
+		var check_copy_unames = $('#checkBox').find('[name="check_copy_unames"]').val() || '';
+
+		if(!flow_id){
+			layer.msg('请选择审批流程');
+			return false;
+		}
+		if(checkUidsInput.length > 0 && !check_uids){
+			layer.msg('请选择审批人');
+			return false;
+		}
+
+		var clickbtn = $(this);
+		// 第一步：保存分包商数据
+		tool.post("/contract/subcontractor/add", postData, function(res){
+			res = normalizeResponse(res);
+			if(!res || typeof res !== 'object'){
+				layer.msg('保存分包商失败，请查看后端返回');
+				return;
+			}
+			if(res.code == 0){
+				var bizId = postData.id;
+				// 第二步：提交审批
+				var submitData = {
+					action_id: bizId,
+					check_name: 'subcontractor',
+					flow_id: flow_id,
+					check_copy_uids: check_copy_uids,
+					check_copy_unames: check_copy_unames
+				};
+				if(checkUidsInput.length > 0){
+					submitData.check_uids = check_uids;
+					submitData.check_uames = check_uames;
+				}
+				tool.post("/api/check/submit_check", submitData, function(e){
+					e = normalizeResponse(e);
+					if(!e || typeof e !== 'object'){
+						layer.msg('提交审批失败，请查看后端返回');
+						return;
+					}
+					layer.msg(e.msg);
+					if(e.code == 0) tool.sideClose(1000);
+				});
+			}
+			else{
+				layer.msg(res.msg || '保存分包商失败');
+			}
+		}, clickbtn);
+		return false;
+	});
+}
+</script>
+{/block}

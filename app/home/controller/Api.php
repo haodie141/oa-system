@@ -190,4 +190,27 @@ class api extends BaseController
 		*/
     }
 
+    /**
+     * 切换当前分公司（存 session）
+     * company_id=0 表示查看全部（仅超级管理员/管理岗可用）
+     */
+    public function switch_company()
+    {
+        $company_id = (int) get_params()['company_id'];
+        $uid = $this->uid;
+        // 检查是否有切换公司权限节点
+        if (!$this->hasRule('home/api/switch_company')) {
+            return to_assign(1, '无权限切换公司');
+        }
+        if ($company_id != 0) {
+            $exists = Db::name('Enterprise')->where(['id'=>$company_id,'status'=>1])->count();
+            if (!$exists) {
+                return to_assign(1, '公司不存在');
+            }
+        }
+        \think\facade\Session::set('current_company_id', $company_id);
+        $company_name = $company_id == 0 ? '全部' : Db::name('Enterprise')->where(['id'=>$company_id])->value('title');
+        return to_assign(0, '切换成功', ['company_id'=>$company_id, 'company_name'=>$company_name]);
+    }
+
 }

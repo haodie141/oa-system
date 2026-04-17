@@ -43,80 +43,16 @@ class Customer extends BaseController
         if (request()->isAjax()) {
 			$where=[];
 			$whereOr = [];
-			$uid = $this->uid;
-			$tab = isset($param['tab']) ? $param['tab'] : 0;
             if (!empty($param['keywords'])) {
                 $where[] = ['id|name', 'like', '%' . $param['keywords'] . '%'];
             }
-			if (!empty($param['customer_status'])) {
-                $where[] = ['customer_status', '=', $param['customer_status']];
-            }
-			if (!empty($param['industry_id'])) {
-                $where[] = ['industry_id', '=', $param['industry_id']];
-            }
-			if (!empty($param['source_id'])) {
-                $where[] = ['source_id', '=', $param['source_id']];
-            }
-			if (!empty($param['grade_id'])) {
-                $where[] = ['grade_id', '=', $param['grade_id']];
-            }
-			if (!empty($param['intent_status'])) {
-                $where[] = ['intent_status', '=', $param['intent_status']];
-            }
-			if (!empty($param['follow_time'])) {
-				$follow_time =explode('~', $param['follow_time']);
-				$where[] = ['follow_time', 'between',[strtotime(urldecode($follow_time[0])),strtotime(urldecode($follow_time[1].' 23:59:59'))]];
-            }
-			if (!empty($param['next_time'])) {
-                $next_time =explode('~', $param['next_time']);
-				$where[] = ['next_time', 'between',[strtotime(urldecode($next_time[0])),strtotime(urldecode($next_time[1].' 23:59:59'))]];
-            }
 			$where[]=['delete_time','=',0];
 			$where[]=['discard_time','=',0];
-			
-			if($tab == 0){
-				if (!empty($param['uid'])) {
-					$where[] = ['belong_uid', '=', $param['uid']];
-				}
-				else{
-					//是否是客户管理员
-					$auth = isAuth($uid,'customer_admin','conf_1');
-					if($auth == 0){
-						$whereOr[] = ['belong_uid','=',$uid];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-						$dids_a = get_leader_departments($uid);
-						$dids_b = get_role_departments($uid);
-						$dids = array_merge($dids_a, $dids_b);
-						if(!empty($dids)){
-							$whereOr[] = ['belong_did','in',$dids];
-						}
-					}
-					else{
-						$where[] = ['belong_did','<>',0];
-					}
-				}
-			}
-			//我的客户
-			if($tab == 1){
-				$where[] = ['belong_uid','=',$uid];
-			}
-			//下属客户
-			if($tab == 2){
-				$where[] = ['belong_uid','<>',$uid];
-				$dids_a = get_leader_departments($uid);
-				if(!empty($dids_a)){
-					$where[] = ['belong_did','in',$dids_a];
-				}				
-			}
-			//分享客户
-			if($tab == 3){
-				$where[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-			}
+			$this->applyCompanyFilter($where, 'company_id', 'direct');
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
         else{
-			View::assign('is_leader', isLeader($this->uid));
             return view();
         }
     }
@@ -131,7 +67,6 @@ class Customer extends BaseController
 			try {
 				validate(CustomerValidate::class)->scene($param['scene'])->check($param);
 			} catch (ValidateException $e) {
-				// 验证失败 输出错误信息
 				return to_assign(1, $e->getError());
 			}		
             if (!empty($param['id']) && $param['id'] > 0) {
@@ -139,22 +74,15 @@ class Customer extends BaseController
 				$this->model->edit($param);
             } else {
 				$param['admin_id'] = $this->uid;
+				$param['company_id'] = $this->resolveOwnerCompanyId();
                 $this->model->add($param);
             }	 
         }else{
 			$id = isset($param['id']) ? $param['id'] : 0;
-			$sea = isset($param['sea']) ? $param['sea'] : 0;
-			View::assign('sea', $sea);
 			if ($id>0) {
 				$detail = $this->model->getById($id);
 				View::assign('detail', $detail);
 				return view('edit');
-			}
-			if($this->uid>1){
-				View::assign('userinfo', get_admin($this->uid));
-			}
-			if(is_mobile()){
-				return view('qiye@/customer/add');
 			}
 			return view();
 		}
@@ -167,42 +95,16 @@ class Customer extends BaseController
     {
 		$detail = $this->model->getById($id);
 		$detail['admin_name'] = Db::name('Admin')->where(['id' => $detail['admin_id']])->value('name');
-		if($detail['customer_status']>0){
-			$detail['customer_status_name'] = Db::name('BasicCustomer')->where(['id' => $detail['customer_status']])->value('title');
+		$detail['create_time_str'] = to_date($detail['create_time']);
+		if($detail['edit_id']>0){
+			$detail['update_admin_name'] = Db::name('Admin')->where(['id' => $detail['edit_id']])->value('name');
+			$detail['update_time_str'] = to_date($detail['update_time']);
 		}
 		else{
-			$detail['customer_status_name']='-';
-		}
-		if($detail['intent_status']>0){
-			$detail['intent_status_name'] = Db::name('BasicCustomer')->where(['id' => $detail['intent_status']])->value('title');
-		}
-		else{
-			$detail['intent_status_name']='-';
-		}
-		
-		$detail['industry'] = Db::name('Industry')->where(['id' => $detail['industry_id']])->value('title');
-		$detail['source'] = Db::name('CustomerSource')->where(['id' => $detail['source_id']])->value('title');
-		$detail['grade'] = Db::name('CustomerGrade')->where(['id' => $detail['grade_id']])->value('title');
-		
-		//附件
-		$file_array = Db::name('CustomerFile')
-			->field('cf.id,f.filepath,f.name,f.filesize,f.fileext,f.create_time,f.admin_id')
-			->alias('cf')
-			->join('File f', 'f.id = cf.file_id', 'LEFT')
-			->order('cf.create_time asc')
-			->where(array('cf.customer_id' => $id, 'cf.delete_time' => 0))
-			->select()->toArray();
-		$detail['file_array'] = $file_array;
-		
-		$role=0;
-		if($detail['belong_uid'] == $this->uid && $detail['is_lock'] == 0){
-			$role=1;
+			$detail['update_admin_name'] = '-';
+			$detail['update_time_str'] = '-';
 		}
 		View::assign('detail', $detail);
-		View::assign('role', $role);
-		if(is_mobile()){
-			return view('qiye@/customer/view');
-		}
 		return view();
     }
 	
@@ -231,6 +133,49 @@ class Customer extends BaseController
 		} else {
             return to_assign(1, "错误的请求");
         }
-    }   
+    }
+
+    /**
+    * 回溯修改记录
+    */
+    public function rollback()
+    {
+		$param = get_params();
+		if (request()->isPost()) {
+			$log_id = isset($param['log_id']) ? intval($param['log_id']) : 0;
+			if ($log_id <= 0) {
+				return to_assign(1, '参数错误');
+			}
+			$log = Db::name('EditLog')->where('id', $log_id)->find();
+			if (empty($log) || $log['name'] !== 'Customer') {
+				return to_assign(1, '记录不存在');
+			}
+			$customer_id = $log['action_id'];
+			$field = $log['field'];
+			$old_content = $log['old_content'];
+			// 只允许回溯 COMPILE 中定义的字段
+			$allowed_fields = ['name', 'credit_code'];
+			if (!in_array($field, $allowed_fields)) {
+				return to_assign(1, '该字段不支持回溯');
+			}
+			// 恢复为旧值
+			Db::name('Customer')->where('id', $customer_id)->update([
+				$field => $old_content,
+				'edit_id' => $this->uid,
+				'update_time' => time()
+			]);
+			// 记录回溯操作到 edit_log
+			$log_new = new \app\api\model\EditLog();
+			$log_new->edit('Customer', $customer_id, [
+				'id' => $customer_id,
+				$field => $old_content
+			], [
+				$field => $log['new_content']
+			]);
+			return to_assign(0, '回溯成功');
+		} else {
+			return to_assign(1, "错误的请求");
+		}
+    }
 
 }

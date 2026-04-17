@@ -55,12 +55,18 @@ class User extends BaseController
 				];
 				$whereOr =[$map1,$map2];
             }
+			if (!empty($param['company_id'])) {
+				$where[] = ['a.company_id', '=', (int)$param['company_id']];
+			} elseif ($this->company_id > 0) {
+				$where[] = ['a.company_id', '=', $this->company_id];
+			}
 			$rows = empty($param['limit']) ? get_config('app.page_size') : $param['limit'];
 			$admin = AdminList::alias('a')
 				->with('departments')
-				->field('a.*,p.title as position,d.title as department')
+				->field('a.*,p.title as position,d.title as department,e.title as company_name')
 				->join('Department d', 'd.id = a.did','left')
 				->join('Position p', 'p.id = a.position_id','left')
+				->join('Enterprise e', 'e.id = a.company_id','left')
 				->where($where)
 				->where(function ($query) use($whereOr) {
 					if (!empty($whereOr)){
@@ -201,6 +207,8 @@ class User extends BaseController
             $id = isset($param['id']) ? $param['id'] : 0;
             $department = set_recursion(get_department());
             $position = Db::name('Position')->where('status', '>=', 0)->order('create_time asc')->select();
+            $enterprise_list = Db::name('Enterprise')->where('status', 1)->order('id asc')->select()->toArray();
+            View::assign('enterprise_list', $enterprise_list);
             if ($id > 0) {
                 $detail = get_admin($id);
                 $detail['pname'] =  Db::name('Admin')->where('id',$detail['pid'])->value('name');

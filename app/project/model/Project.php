@@ -35,35 +35,8 @@ class Project extends Model
 			->paginate(['list_rows'=> $rows])
 			->each(function ($item, $key){
 				$item['title'] = $item['name'];
-				$item->director_name = Db::name('Admin')->where(['id' => $item->director_uid])->value('name');
-				$item->department = Db::name('Department')->where(['id' => $item->did])->value('title');
-				$item->admin_name = Db::name('Admin')->where(['id' => $item->admin_id])->value('name');
-				$item->status_name = status_name($item->status);
-				$item->range_time = date('Y-m-d',$item->start_time). ' 至 ' .date('Y-m-d',$item->end_time);
-				$item->delay = count_days(date("Y-m-d"),date('Y-m-d', $item->end_time));
-				$item->cate = Db::name('ProjectCate')->where('id', $item->cate_id)->value('title');
-				$task_map = [];
-                $task_map[] = ['project_id', '=', $item->id];
-                $task_map[] = ['delete_time', '=', 0];
-                //任务总数
-                $item->tasks_total = Db::name('ProjectTask')->where($task_map)->count();
-                //已完成任务
-                $task_map[] = ['status', '>', 2];
-                $item->tasks_finish = Db::name('ProjectTask')->where($task_map)->count();
-                //未完成任务
-				$item->tasks_unfinish = $item->tasks_total - $item->tasks_finish;
-				$item->tasks_pensent = "0.00％";
-				if ($item->tasks_total > 0) {
-                    $item->tasks_pensent = round($item->tasks_finish / $item->tasks_total * 100, 2) . "％";
-                }
-				$step = Db::name('ProjectStep')->where(['project_id' => $item->id,'is_current' => 1,'delete_time'=>0])->find();
-				if(!empty($step)){
-					$item->step_director = Db::name('Admin')->where(['id'=>$step['director_uid']])->value('name');
-					$item->step = $step['title'] . '『' . $item->step_director. '』';
-				}
-				else{						
-					$item->step = '-';
-				}
+				$item->department = Db::name('Department')->where(['id' => $item->did])->value('title') ?: '-';
+				$item->admin_name = Db::name('Admin')->where(['id' => $item->admin_id])->value('name') ?: '-';
 				$item['create_time'] = to_date($item['create_time'],'Y-m-d H:i:s');
 			});
 			return $list;
@@ -224,6 +197,7 @@ class Project extends Model
 		$info['director_name'] = Db::name('Admin')->where(['id' => $info['director_uid']])->value('name');
 		$info['department'] = Db::name('Department')->where(['id' => $info['did']])->value('title');
 		$info['contract_name'] = Db::name('Contract')->where(['id' => $info['contract_id']])->value('name');
+		$info['purchase_name'] = Db::name('Purchase')->where(['id' => $info['purchase_id']])->value('name');
 		$info['create_time'] = to_date($info['create_time'],'Y-m-d H:i:s');
 		$info['update_time'] = to_date($info['update_time'],'Y-m-d H:i:s');
 		//项目阶段			
@@ -253,10 +227,16 @@ class Project extends Model
 		if($type==0){
 			//逻辑删除
 			try {
-				$param['delete_time'] = time();
-				self::where('id', $id)->update(['delete_time'=>time()]);
+				Db::startTrans();
+				$deleteTime = time();
+				self::where('id', $id)->update(['delete_time'=>$deleteTime]);
+				Db::name('Contract')->strict(false)->field(true)->where('project_id', $id)->update(['project_id' => 0, 'project_name' => '']);
+				Db::name('Purchase')->strict(false)->field(true)->where('project_id', $id)->update(['project_id' => 0]);
+				Db::name('Subcontract')->strict(false)->field(true)->where('project_id', $id)->update(['project_id' => 0, 'project_name' => '']);
+				Db::commit();
 				add_log('delete', $id);
 			} catch(\Exception $e) {
+				Db::rollback();
 				return to_assign(1, '操作失败，原因：'.$e->getMessage());
 			}
 		}

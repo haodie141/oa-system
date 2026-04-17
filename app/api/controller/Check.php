@@ -455,6 +455,10 @@ class Check extends BaseController
 			$res = Db::name($check_table)->strict(false)->field('check_step_sort,check_status,check_history_uids,check_uids')->where(['id' => $action_id])->update($param);
 			
 			if($res!==false){
+				// 审批通过时自动启用分包商
+				if($param['check_status'] == 2 && $check_table == 'Subcontractor'){
+					Db::name('Subcontractor')->where(['id' => $action_id])->update(['status' => 1]);
+				}
 				$checkData=array(
 					'action_id' => $action_id,
 					'check_table' => $check_table,

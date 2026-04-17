@@ -50,7 +50,7 @@ class Purchase extends BaseController
 			$where[]=['stop_time','=',0];
 			$where[]=['void_time','=',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|supplier', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -70,24 +70,16 @@ class Purchase extends BaseController
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
 			if($tab == 0){
+				// 可见性过滤：同公司可见 + 参与/审核/共享人可见
+				$this->applyVisibilityFilter(
+					$where, $whereOr,
+					'contract_admin', 'subject_id',
+					['admin_id','prepared_uid','sign_uid','keeper_uid'],
+					['share_ids','check_uids','check_history_uids'],
+					true
+				);
 				if (!empty($param['uid'])) {
 					$where[] = ['sign_uid', '=', $param['uid']];
-				}
-				else{
-					//是否是合同管理员
-					$auth = isAuth($uid,'contract_admin','conf_1');
-					if($auth == 0){
-						$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-						$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-						$dids_a = get_leader_departments($uid);
-						$dids_b = get_role_departments($uid);
-						$dids = array_merge($dids_a, $dids_b);
-						if(!empty($dids)){
-							$whereOr[] = ['did','in',$dids];
-						}
-					}
 				}
 			}
 			if($tab == 1){
@@ -117,7 +109,7 @@ class Purchase extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['archive_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|supplier', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -133,20 +125,14 @@ class Purchase extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -166,7 +152,7 @@ class Purchase extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['stop_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|supplier', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -182,20 +168,14 @@ class Purchase extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -214,7 +194,7 @@ class Purchase extends BaseController
 			$where[]=['delete_time','=',0];
 			$where[]=['void_time','>',0];
             if (!empty($param['keywords'])) {
-                $where[] = ['id|name|code', 'like', '%' . $param['keywords'] . '%'];
+                $where[] = ['id|name|code|supplier', 'like', '%' . $param['keywords'] . '%'];
             }
 			if (!empty($param['types'])) {
                 $where[] = ['types', '=',$param['types']];
@@ -230,20 +210,14 @@ class Purchase extends BaseController
 				$end_time =explode('~', $param['end_time']);
 				$where[] = ['end_time', 'between',[strtotime(urldecode($end_time[0])),strtotime(urldecode($end_time[1].' 23:59:59'))]];
             }
-			//是否是合同管理员
-			$auth = isAuth($uid,'contract_admin','conf_1');
-			if($auth == 0){
-				$whereOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-				$whereOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-				$dids_a = get_leader_departments($uid);
-				$dids_b = get_role_departments($uid);
-				$dids = array_merge($dids_a, $dids_b);
-				if(!empty($dids)){
-					$whereOr[] = ['did','in',$dids];
-				}
-			}
+			// 可见性过滤：同公司 + 参与/审核/共享人
+			$this->applyVisibilityFilter(
+				$where, $whereOr,
+				'contract_admin', 'subject_id',
+				['admin_id','prepared_uid','sign_uid','keeper_uid'],
+				['share_ids','check_uids','check_history_uids'],
+				true
+			);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -259,149 +233,114 @@ class Purchase extends BaseController
     {
 		$param = get_params();	
         if (request()->isAjax()) {
-			if (isset($param['sign_time'])) {
-                $param['sign_time'] = strtotime($param['sign_time']);
-            }
-			if (isset($param['start_time'])) {
-                $param['start_time'] = strtotime($param['start_time']);
-            }
-            if (isset($param['end_time'])) {
-                $param['end_time'] = strtotime($param['end_time']);
-				if ($param['end_time'] <= $param['start_time']) {
-					return to_assign(1, "结束时间需要大于开始时间");
-				}
-            }
+			$param['sign_time'] = empty($param['sign_time']) ? 0 : strtotime(explode('~', str_replace(' - ', '~', $param['sign_time']))[0]);
+			$param['start_time'] = empty($param['start_time']) ? 0 : strtotime($param['start_time']);
+			$param['end_time'] = empty($param['end_time']) ? 0 : strtotime($param['end_time']);
+			if ($param['start_time'] > 0 && $param['end_time'] > 0 && $param['end_time'] <= $param['start_time']) {
+				return to_assign(1, "结束时间需要大于开始时间");
+			}
+			if (!empty($param['work_start_time'])) { $param['work_start_time'] = strtotime($param['work_start_time']); }
+			if (!empty($param['work_end_time']))   { $param['work_end_time']   = strtotime($param['work_end_time']); }
+			if (empty($param['work_start_time'])) { $param['work_start_time'] = 0; }
+			if (empty($param['work_end_time'])) { $param['work_end_time'] = 0; }
+			if (!isset($param['duration']) || $param['duration'] === '') { $param['duration'] = 0; }
+			if (!isset($param['review_type']) || $param['review_type'] === '') { $param['review_type'] = 0; }
+			if (!isset($param['cost']) || $param['cost'] === '') { $param['cost'] = 0; }
+			$param['sign_status'] = empty($param['sign_time']) ? 0 : 1;
+			$param['work_start_time'] = 0;
+			$param['work_end_time'] = 0;
+			$param['sign_uid'] = 0;
+			$param['keeper_uid'] = 0;
+			$param['supplier_manager'] = '';
+			$param['cate_id'] = 0;
+			$param['keeper_name'] = '';
+			$param['sign_name'] = '';
+			$param['supplier'] = $param['customer'] ?? ($param['supplier'] ?? '');
+			$param['supplier_id'] = $param['customer_id'] ?? ($param['supplier_id'] ?? 0);
+			unset($param['customer'], $param['customer_id']);
 			if($param['scene'] == 'add' || $param['scene'] == 'edit'){
 				$param['content'] = serialize([]);
-				if($param['types']==2){			
-					$purchased_title_data = isset($param['purchased_title']) ? $param['purchased_title'] : '';
-					$purchased_id_data = isset($param['purchased_id']) ? $param['purchased_id'] : 0;
-					$purchased_unit_data = isset($param['purchased_unit']) ? $param['purchased_unit'] : '';
-					$purchased_specs_data = isset($param['purchased_specs']) ? $param['purchased_specs'] : '';
-					$purchased_price_data = isset($param['purchased_price']) ? $param['purchased_price'] : '0.00';
-					$purchased_num_data = isset($param['purchased_num']) ? $param['purchased_num'] : 1;
-					$purchased_subtotal_data = isset($param['purchased_subtotal']) ? $param['purchased_subtotal'] : '0.00';
-					$purchased_remark_data = isset($param['purchased_remark']) ? $param['purchased_remark'] : '';				
-					$purchased = [];
-					if(!empty($purchased_title_data)){
-						foreach ($purchased_title_data as $key => $value) {
-							if (!$value) {
-								continue;
-							}
-							$data = [];
-							$data['purchased_title'] = $purchased_title_data[$key];
-							$data['purchased_id'] = $purchased_id_data[$key];
-							$data['purchased_unit'] = $purchased_unit_data[$key];
-							$data['purchased_specs'] = $purchased_specs_data[$key];
-							$data['purchased_price'] = $purchased_price_data[$key];
-							$data['purchased_num'] = $purchased_num_data[$key];
-							$data['purchased_subtotal'] = $purchased_subtotal_data[$key];
-							$data['purchased_remark'] = $purchased_remark_data[$key];
-							$purchased[]=$data;
-						}
-					}
-					$param['content'] = serialize($purchased);
-				}	
-				if($param['types']==3){			
-					$service_title_data = isset($param['service_title']) ? $param['service_title'] : '';
-					$service_time_a_data = isset($param['service_time_a']) ? $param['service_time_a'] : '';
-					$service_time_b_data = isset($param['service_time_b']) ? $param['service_time_b'] : '';
-					$service_date_data = isset($param['service_date']) ? $param['service_date'] : '';
-					$service_price_data = isset($param['service_price']) ? $param['service_price'] : '0.00';
-					$service_num_data = isset($param['service_num']) ? $param['service_num'] : 1;
-					$service_subtotal_data = isset($param['service_subtotal']) ? $param['service_subtotal'] : '0.00';
-					$service_remark_data = isset($param['service_remark']) ? $param['service_remark'] : '';				
-					$service = [];
-					if(!empty($service_title_data)){
-						foreach ($service_title_data as $key => $value) {
-							if (!$value) {
-								continue;
-							}
-							$data = [];
-							$data['service_title'] = $service_title_data[$key];
-							if(!empty($service_time_a_data)){
-								$data['service_date'] = $service_time_a_data[$key].'到'.$service_time_b_data[$key];
-							}
-							else{
-								$data['service_date'] = $service_date_data[$key];
-							}
-							$data['service_price'] = $service_price_data[$key];
-							$data['service_num'] = $service_num_data[$key];
-							$data['service_subtotal'] = $service_subtotal_data[$key];
-							$data['service_remark'] = $service_remark_data[$key];
-							$service[]=$data;
-						}
-					}
-					$param['content'] = serialize($service);
-				}
 			}
             if (!empty($param['id']) && $param['id'] > 0) {
                 try {
                     validate(PurchaseValidate::class)->scene($param['scene'])->check($param);
                 } catch (ValidateException $e) {
-                    // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
-				$this->model->edit($param);
+				return $this->model->edit($param);
             } else {
                 try {
                     validate(PurchaseValidate::class)->scene($param['scene'])->check($param);
                 } catch (ValidateException $e) {
-                    // 验证失败 输出错误信息
                     return to_assign(1, $e->getError());
                 }
 				$param['admin_id'] = $this->uid;
-                $this->model->add($param);
+				if (empty($param['code'])) {
+					$param['code'] = gen_serial_code('CG', 'Purchase');
+				}
+                return $this->model->add($param);
             }	 
         }else{
 			$id = isset($param['id']) ? $param['id'] : 0;
-			$types = isset($param['types']) ? $param['types'] : 0;
+			$types = !empty($param['types']) ? (int)$param['types'] : 1;
 			$is_supplier = Db::name('DataAuth')->where('name','contract_admin')->value('conf_6');
 			$is_codeno = Db::name('DataAuth')->where('name','contract_admin')->value('conf_2');
 			$is_purchased = Db::name('DataAuth')->where('name','contract_admin')->value('conf_7');
+			$parent_contracts = Db::name('Contract')->field('id,name,code')->where([['delete_time','=',0],['contract_class','=',0]])->order('id desc')->select()->toArray();
+			$org_name = Db::name('Enterprise')->where('status',1)->order('id asc')->value('title') ?? '';
+			if ($this->company_id > 0) {
+				$org_name = Db::name('Enterprise')->where('id', $this->company_id)->value('title') ?? $org_name;
+			}
             View::assign('is_supplier', $is_supplier);
             View::assign('is_codeno', $is_codeno);
             View::assign('is_purchased', $is_purchased);
+			View::assign('parent_contracts', $parent_contracts);
+			View::assign('show_parent_contract', 1);
+			View::assign('submit_url', '/contract/purchase/add');
+			View::assign('biz_type', 'purchase');
+			View::assign('subject_label', '甲方');
+			View::assign('partner_label', '乙方');
+			View::assign('partner_picker_type', 'supplier');
+			View::assign('partner_placeholder', '请选择乙方');
+			View::assign('page_title', $id > 0 ? '编辑采购合同' : '新增采购合同');
+			View::assign('org_name', $org_name);
 			if ($id>0) {
 				$detail = $this->model->getById($id);
 				if($detail['check_status'] == 1 || $detail['check_status'] == 2 || $detail['check_status'] == 3){
 					return view(EEEOR_REPORTING,['code'=>403,'warning'=>'当前状态不支持编辑']);
 				}
-				if($detail['types'] > 1){
-					$content_array = unserialize($detail['content']);
-					if($detail['types']==3){
-						foreach ($content_array as $key => &$value) {
-							if(!empty($value['service_date'])){
-								$service_date = explode('到', $value['service_date']);
-								$value['service_time_a'] = $service_date[0];
-								$value['service_time_b'] = $service_date[1];
-							}
-						}
-					}
-					$detail['content_array'] = $content_array;
-				}
+				$detail['customer'] = $detail['supplier'] ?? '';
+				$detail['customer_id'] = $detail['supplier_id'] ?? 0;
+				// getById() 已将 sign_time/start_time/end_time 转为 Y-m-d 字符串，只需处理 work_start_time/work_end_time
+				$detail['work_start_time'] = !empty($detail['work_start_time']) && $detail['work_start_time'] > 0 ? date('Y-m-d', (int)$detail['work_start_time']) : '';
+				$detail['work_end_time'] = !empty($detail['work_end_time']) && $detail['work_end_time'] > 0 ? date('Y-m-d', (int)$detail['work_end_time']) : '';
+				$date_range = (!empty($detail['start_time']) && !empty($detail['end_time'])) ? $detail['start_time'].' - '.$detail['end_time'] : '';
 				View::assign('types', $detail['types']);
 				View::assign('codeno', $detail['code']);
+				View::assign('serial_no', $detail['serial_no'] ?? '');
 				View::assign('detail', $detail);
+				View::assign('date_range', $date_range);
 				if(is_mobile()){
 					return view('qiye@/contract/purchase_add');
 				}
-				return view('edit');
+				return view('/contract/add_wizard');
 			}
-			$codeno='';
-			if($is_codeno==1){
-				$codeno = get_codeno(2);
-			}
+			$codeno = gen_serial_code('CG', 'Purchase');
+			$serial_no = gen_serial_code('CG', 'Purchase', 'serial_no');
             View::assign('codeno', $codeno);
-            View::assign('id', $id);
+			View::assign('serial_no', $serial_no);
+			View::assign('id', $id);
             View::assign('types', $types);
-			if($types == 0){
-				return view('add_types');
-			}
+			View::assign('subject_label', '甲方');
+			View::assign('partner_label', '乙方');
+			View::assign('partner_picker_type', 'supplier');
+			View::assign('partner_placeholder', '请选择乙方');
+			View::assign('detail', []);
+			View::assign('date_range', '');
 			if(is_mobile()){
 				return view('qiye@/contract/purchase_add');
 			}
-			return view();
+			return view('/contract/add_wizard');
 		}
     }
 	
@@ -428,6 +367,18 @@ class Purchase extends BaseController
 			$detail['status_name'] = check_status_name($detail['check_status']);
 			$detail['cate_title'] = Db::name('ContractCate')->where(['id' => $detail['cate_id']])->value('title');
 			$detail['subject_title'] = Db::name('Enterprise')->where(['id' => $detail['subject_id']])->value('title');
+			// 将 pid 映射为 parent_id，供模板统一引用
+			$detail['parent_id'] = $detail['pid'] ?? 0;
+			if ($detail['parent_id'] > 0) {
+				$parent = Db::name('Contract')->where(['id' => $detail['parent_id']])->field('id,name,code')->find();
+				$detail['parent_name'] = $parent ? $parent['name'] . '（' . $parent['code'] . '）' : '';
+			}
+			if ($detail['project_id'] > 0) {
+				$detail['project_name'] = Db::name('Project')->where(['id' => $detail['project_id']])->value('name');
+			}
+			// 查询采购合同明细和条款
+			$contract_items = Db::name('PurchaseItem')->where(['purchase_id'=>$id,'delete_time'=>0])->order('sort asc,id asc')->select()->toArray();
+			$contract_terms = Db::name('PurchaseTerm')->where(['purchase_id'=>$id,'delete_time'=>0])->order('sort asc,id asc')->select()->toArray();
 			//归档信息
 			if($detail['archive_uid'] > 0){
 				$detail['archive_name'] = Db::name('Admin')->where(['id' => $detail['archive_uid']])->value('name');
@@ -476,6 +427,8 @@ class Purchase extends BaseController
 			}
 			$auth = isAuth($this->uid,'contract_admin','conf_1');
 			View::assign('detail', $detail);
+			View::assign('contract_items', $contract_items);
+			View::assign('contract_terms', $contract_terms);
 			View::assign('auth', $auth);
 			if(is_mobile()){
 				return view('qiye@/contract/purchase_view');

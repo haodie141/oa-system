@@ -1,0 +1,86 @@
+{extend name="../../base/view/common/base" /}
+{block name="body"}
+<div class="p-page">
+    <table class="layui-hide" id="companyTable" lay-filter="companyTable"></table>
+</div>
+<script type="text/html" id="toolbarCompany">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm layui-btn-normal add-new" type="button"><i class="layui-icon layui-icon-add-1 mr-1"></i>添加公司</button>
+    </div>
+</script>
+{/block}
+{block name="script"}
+<script>
+const moduleInit = ['tool'];
+function gouguInit() {
+    var table = layui.table, tool = layui.tool;
+
+    layui.pageTable = table.render({
+        elem: '#companyTable',
+        toolbar: '#toolbarCompany',
+        defaultToolbar: false,
+        title: '分公司列表',
+        url: '/user/company/index',
+        page: false,
+        cellMinWidth: 80,
+        cols: [[
+            {field: 'id',       title: 'ID',    width: 60,  align: 'center'},
+            {field: 'title',    title: '公司名称', minWidth: 200},
+            {field: 'parent_title', title: '上级公司', width: 200},
+            {field: 'city',     title: '所在城市', width: 120, align: 'center'},
+            {field: 'phone',    title: '联系电话', width: 140, align: 'center'},
+            {field: 'staff_count', title: '员工人数', width: 90, align: 'center'},
+            {field: 'status',   title: '状态',   width: 80,  align: 'center', templet: function(d){
+                return d.status == 1
+                    ? '<span class="layui-badge layui-bg-green">启用</span>'
+                    : '<span class="layui-badge layui-bg-gray">禁用</span>';
+            }},
+            {title: '操作', width: 160, align: 'center', templet: function(d){
+                var edit = '<a class="layui-btn layui-btn-normal layui-btn-xs" lay-event="edit">编辑</a>';
+                var dis  = '<a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="disable">禁用</a>';
+                var en   = '<a class="layui-btn layui-btn-xs" lay-event="enable">启用</a>';
+                var del  = '<a class="layui-btn layui-bg-red layui-btn-xs" lay-event="del">删除</a>';
+                return d.status == 1
+                    ? '<div class="layui-btn-group">' + edit + dis + del + '</div>'
+                    : '<div class="layui-btn-group">' + edit + en  + del + '</div>';
+            }}
+        ]]
+    });
+
+    table.on('tool(companyTable)', function(obj) {
+        var d = obj.data;
+        if (obj.event === 'edit') {
+            tool.side('/user/company/add/id/' + d.id);
+        }
+        if (obj.event === 'disable') {
+            layer.confirm('确定禁用该公司？', {icon: 3, title: '提示'}, function(idx){
+                tool.post('/user/company/status', {id: d.id, status: 0}, function(e){
+                    layer.msg(e.msg);
+                    if (e.code == 0) layui.pageTable.reload();
+                });
+                layer.close(idx);
+            });
+        }
+        if (obj.event === 'enable') {
+            tool.post('/user/company/status', {id: d.id, status: 1}, function(e){
+                layer.msg(e.msg);
+                if (e.code == 0) layui.pageTable.reload();
+            });
+        }
+        if (obj.event === 'del') {
+            layer.confirm('删除后不可恢复，确认删除？', {icon: 3, title: '提示'}, function(idx){
+                tool.post('/user/company/del', {id: d.id}, function(e){
+                    layer.msg(e.msg);
+                    if (e.code == 0) layui.pageTable.reload();
+                });
+                layer.close(idx);
+            });
+        }
+    });
+
+    $('body').on('click', '.add-new', function(){
+        tool.side('/user/company/add');
+    });
+}
+</script>
+{/block}

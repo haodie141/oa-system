@@ -1,0 +1,543 @@
+{extend name="../../base/view/common/base" /}
+{block name="style"}
+<style>
+.section-title{font-size:15px;font-weight:bold;padding:8px 0 12px;border-bottom:1px solid #eee;margin-bottom:12px;margin-top:20px;}
+.section-title:first-child{margin-top:0;}
+.action-bar{padding:10px 20px;border-bottom:1px solid #eee;background:#fafafa;position:sticky;top:0;z-index:100;}
+.layui-table-form td.layui-td-gray,.layui-table-form td.layui-td-gray-2{background:#f5f5f5;font-weight:bold;white-space:nowrap;}
+.required-mark{color:red;margin-left:2px;}
+.contract-form-wrap{padding:0 20px 8px;}
+.contract-basic-table td{vertical-align:middle;}
+.contract-basic-table .layui-input,.contract-basic-table .layui-textarea{border-radius:0;}
+.contract-basic-table .layui-form-select .layui-input{height:38px;}
+.contract-basic-table .cell-days{display:flex;align-items:center;gap:8px;}
+.contract-basic-table .cell-days .layui-input{width:96px;}
+.contract-basic-table .cell-full{padding-right:0;}
+</style>
+{/block}
+{block name="body"}
+<div>
+  <!-- 操作栏 -->
+  <div class="action-bar">
+    <span style="font-size:16px;font-weight:bold;margin-right:12px;">{$page_title|default='新增合同'}</span>
+    <button class="layui-btn layui-btn-sm" id="btnSave">保存</button>
+  </div>
+
+  <form class="layui-form" id="mainForm" lay-filter="mainForm">
+    <input type="hidden" name="scene" value="{:($detail['id']??0)>0?'edit':'add'}">
+    <input type="hidden" name="id" value="{$detail.id|default=0}">
+    <input type="hidden" name="types" value="{$detail.types|default=$types|default=1}">
+    <input type="hidden" name="contract_class" value="{$contract_class|default=0}">
+    <input type="hidden" name="subcontractor_id" value="{$detail.subcontractor_id|default=0}">
+  <div class="contract-form-wrap">
+    <div class="section-title" style="margin-top:12px;">基本信息</div>
+      <table class="layui-table layui-table-form contract-basic-table" style="table-layout:fixed;width:100%;">
+        <colgroup><col style="width:100px"><col><col style="width:100px"><col><col style="width:100px"><col></colgroup>
+        <tr>
+          <td class="layui-td-gray">创建组织</td>
+          <td>{$org_name|default=''}</td>
+          <td class="layui-td-gray">单据编号</td>
+          <td><input type="text" class="layui-input" name="serial_no" value="{$detail.serial_no|default=$serial_no}" readonly></td>
+          <td class="layui-td-gray">合同编号<span class="required-mark">*</span></td>
+          <td><input type="text" class="layui-input" name="code" value="{$detail.code|default=$codeno}" lay-verify="required" placeholder="请输入合同编号"></td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">合同名称<span class="required-mark">*</span></td>
+          <td colspan="3"><input type="text" class="layui-input" name="name" value="{$detail.name|default=''}" lay-verify="required" placeholder="请输入合同名称"></td>
+          <td class="layui-td-gray">{$subject_label|default='乙方'}<span class="required-mark">*</span></td>
+          <td>
+            <select name="subject_id" lay-verify="required">
+              <option value="">请选择签约主体</option>
+              {volist name=":get_base_data('Enterprise')" id="v"}
+              <option value="{$v.id}" {if condition="isset($detail['subject_id']) && $v['id'] == $detail['subject_id']"}selected{/if}>{$v.title}</option>
+              {/volist}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">工程名称</td>
+          <td colspan="2">
+            <input type="text" class="layui-input picker-oa" data-types="project" name="project_name" placeholder="请选择关联项目" readonly value="{$detail.project_name|default=''}">
+            <input type="hidden" name="project_id" value="{$detail.project_id|default=0}">
+          </td>
+          <td class="layui-td-gray">{$partner_label|default='甲方'}<span class="required-mark">*</span></td>
+          <td colspan="2">
+            <input type="text" class="layui-input partner-picker" data-picker="{$partner_picker_type|default='customer'}" name="customer" value="{$detail.customer|default=''}" lay-verify="required" placeholder="{$partner_placeholder|default='请选择'}" readonly>
+            <input type="hidden" name="customer_id" value="{$detail.customer_id|default=0}">
+          </td>
+        </tr>
+        {if condition="!empty($show_parent_contract) && $show_parent_contract == 1"}
+        <tr>
+          <td class="layui-td-gray">父承包合同</td>
+          <td colspan="5">
+            <select name="pid">
+              <option value="0">请选择父承包合同（可选）</option>
+              {volist name="parent_contracts" id="vo"}
+              <option value="{$vo.id}" {if condition="isset($detail['pid']) && $detail['pid'] > 0 && $vo['id'] == $detail['pid']"}selected{/if}>{$vo.name}（{$vo.code}）</option>
+              {/volist}
+            </select>
+          </td>
+        </tr>
+        {/if}
+        <tr>
+          <td class="layui-td-gray">签订日期</td>
+          <td><input type="text" class="layui-input contract-single-date" id="sign_time_picker" name="sign_time" value="{$detail.sign_time|default=''}" placeholder="请双击日期确认" readonly></td>
+          <td class="layui-td-gray">合同始止日期</td>
+          <td colspan="3" class="cell-full">
+            <input type="text" class="layui-input contract-range-date" id="contract_date_range" value="{$date_range|default=''}" placeholder="开始日期 ~ 结束日期（结束日期双击自动确认）" readonly style="width:100%;">
+            <input type="hidden" id="hidden_start" name="start_time" value="{$detail.start_time|default=''}">
+            <input type="hidden" id="hidden_end" name="end_time" value="{$detail.end_time|default=''}">
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">合同工期</td>
+          <td>
+            <div class="cell-days">
+              <input type="number" class="layui-input" name="duration" value="{$detail.duration|default=''}" placeholder="天数">
+              <span>天</span>
+            </div>
+          </td>
+          <td class="layui-td-gray">审核类型</td>
+          <td colspan="3">
+            <select name="review_type">
+              <option value="0" {if condition="!isset($detail['review_type']) || $detail['review_type'] == 0"}selected{/if}>请选择</option>
+              <option value="1" {if condition="isset($detail['review_type']) && $detail['review_type'] == 1"}selected{/if}>内部审核</option>
+              <option value="2" {if condition="isset($detail['review_type']) && $detail['review_type'] == 2"}selected{/if}>外部审核</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray-2">合同所属部门</td>
+          <td colspan="5">
+            <input type="text" class="layui-input picker-oa" data-types="department" name="sign_department" value="{$detail.sign_department|default=''}" placeholder="请选择合同所属部门" readonly>
+            <input type="hidden" name="did" value="{$detail.did|default=0}">
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">合同上传</td>
+          <td colspan="5">
+            <button type="button" class="layui-btn layui-btn-sm" id="btnMainAttach"><i class="layui-icon layui-icon-upload"></i> 上传合同</button>
+            <div id="mainUploadBox" class="layui-row" style="margin-top:8px;">
+              <input type="hidden" data-type="file" name="file_ids" value="{$detail.file_ids|default=''}">
+              {notempty name="$detail.file_array"}
+              {volist name="$detail.file_array" id="vo"}
+              <div class="layui-col-md4" id="uploadFile{$vo.id}">{:file_card($vo)}</div>
+              {/volist}
+              {/notempty}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray-2">备注</td>
+          <td colspan="5"><textarea class="layui-textarea" name="remark" style="height:60px;">{$detail.remark|default=''}</textarea></td>
+        </tr>
+      </table>
+  </div>
+
+  <!-- 明细信息 -->
+  <div style="padding:0 20px 8px;">
+    <div class="section-title">明细信息</div>
+    <div style="padding-bottom:8px;">
+      <span style="margin-right:20px;">不含税合同金额：<strong id="total_notax">0.00</strong> 元</span>
+      <span style="margin-right:20px;">含税合同金额：<strong id="total_tax">0.00</strong> 元</span>
+      <span>税金：<strong id="total_taxamt">0.00</strong> 元</span>
+    </div>
+    <div style="margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="layui-btn layui-btn-sm" id="btnItemAdd"><i class="layui-icon layui-icon-add-1"></i> 增加行</button>
+      <button type="button" class="layui-btn layui-btn-sm layui-btn-warm" id="btnItemDel"><i class="layui-icon layui-icon-delete"></i> 删除行</button>
+      <a class="layui-btn layui-btn-sm layui-btn-normal" href="/contract/api/download_item_tpl" target="_blank"><i class="layui-icon layui-icon-download-circle"></i> 下载模板</a>
+      <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="btnImportItems"><i class="layui-icon layui-icon-upload"></i> 导入数据</button>
+      <input type="file" id="importItemFile" accept=".csv" style="display:none;">
+      <span style="color:#aaa;font-size:12px;">（导入支持 CSV 格式）</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="layui-table" id="itemTable" style="min-width:1200px;">
+        <thead>
+          <tr>
+            <th width="36"><input type="checkbox" id="checkAll"></th>
+            <th width="50">序号</th>
+            <th width="200">清单名称</th>
+            <th width="90">工程量</th>
+            <th width="70">单位</th>
+            <th width="110">不含税单价(元)</th>
+            <th width="110">不含税金额(元)</th>
+            <th width="80">税率(%)</th>
+            <th width="100">税金(元)</th>
+            <th width="110">含税单价(元)</th>
+            <th width="110">含税金额(元)</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody id="itemBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;">
+      <button type="button" class="layui-btn layui-btn-sm" id="btnItemAttach"><i class="layui-icon layui-icon-upload"></i> 明细附件</button>
+      <div id="itemUploadBox" class="layui-row" style="margin-top:8px;"></div>
+      <input type="hidden" id="item_file_ids" value="{$detail.item_file_ids|default=''}">
+    </div>
+  </div>
+
+  <!-- 合同条款 -->
+  <div style="padding:0 20px 20px;">
+    <div class="section-title">合同条款</div>
+    <div style="margin-bottom:8px;">
+      <button type="button" class="layui-btn layui-btn-sm" id="btnTermAdd"><i class="layui-icon layui-icon-add-1"></i> 增加行</button>
+      <button type="button" class="layui-btn layui-btn-sm layui-btn-warm" id="btnTermDel"><i class="layui-icon layui-icon-delete"></i> 删除行</button>
+    </div>
+    <table class="layui-table" id="termTable">
+      <thead>
+        <tr>
+          <th width="36"><input type="checkbox" id="checkAllTerm"></th>
+          <th width="50">序号</th>
+          <th width="240">条款名称（如结算条款、质保金条款这类）</th>
+          <th>条款内容</th>
+        </tr>
+      </thead>
+      <tbody id="termBody"></tbody>
+    </table>
+    <div style="margin-top:12px;">
+      <button type="button" class="layui-btn layui-btn-sm" id="btnTermAttach"><i class="layui-icon layui-icon-upload"></i> 条款附件</button>
+      <div id="termUploadBox" class="layui-row" style="margin-top:8px;"></div>
+      <input type="hidden" id="term_file_ids" value="{$detail.term_file_ids|default=''}">
+    </div>
+  </div>
+
+  </form>
+</div>
+
+{/block}
+{block name="script"}
+<script>
+var contractId = {$detail.id|default=0};
+var submitUrl = '{$submit_url|default="/contract/contract/add"}';
+var bizType = '{$biz_type|default="contract"}';
+const moduleInit = ['tool','oaPicker','laydatePlus','uploadPlus'];
+
+function gouguInit(){
+  var tool = layui.tool, form = layui.form, laydate = layui.laydate,
+      laydatePlus = layui.laydatePlus, oaPicker = layui.oaPicker, uploadPlus = layui.uploadPlus, layer = layui.layer;
+
+  // 签订日期：type:datetime 强制显示确认按钮，单击选日期不关闭，双击/确定才确认
+  function bindSingleDatePicker(elem){
+	laydate.render({
+	  elem: elem,
+	  type: 'datetime',
+	  format: 'yyyy-MM-dd',
+	  show: true,
+	  ready: function(){
+		setTimeout(function(){
+		  var panel = $('.layui-laydate:visible').last();
+		  // 隐藏时间选择 UI，只保留日期
+		  panel.find('.layui-laydate-main-list').hide();
+		  panel.find('.laydate-btns-time').hide();
+		  panel.find('.layui-laydate-time-set').hide();
+		  var node = panel[0];
+		  if(!node || node.__singleClickBound){return;}
+		  node.__singleClickBound = true;
+		  var clickKey = '', clickTime = 0;
+		  // 用 click 计数器模拟双击确认（比原生 dblclick 更可靠）
+		  node.addEventListener('click', function(evt){
+			var td = evt.target.closest('.layui-laydate-content td');
+			if(!td || td.classList.contains('laydate-disabled')){return;}
+			var key = td.getAttribute('lay-ymd') || ($(td).text().trim() + '_' + $(td).index());
+			var now = Date.now();
+			if(clickKey === key && now - clickTime < 600){
+			  // 双击同一日期 → 触发确认
+			  clickKey = ''; clickTime = 0;
+			  var confirmBtn = panel.find('.laydate-btns-confirm,[lay-type="confirm"]');
+			  if(confirmBtn.length){ confirmBtn.last().trigger('click'); }
+			  return;
+			}
+			clickKey = key;
+			clickTime = now;
+		  }, true);
+		}, 50);
+	  }
+	});
+  }
+
+  // 合同始止日期：range 模式，用 click 计数器模拟双击确认
+  function bindRangeDatePicker(){
+	laydate.render({
+	  elem: '#contract_date_range',
+	  type: 'date',
+	  range: true,
+	  format: 'yyyy-MM-dd',
+	  show: true,
+	  ready: function(){
+		setTimeout(function(){
+		  var panel = $('.layui-laydate:visible').last();
+		  var node = panel[0];
+		  if(!node || node.__rangeClickBound){return;}
+		  node.__rangeClickBound = true;
+		  var clickKey = '', clickTime = 0;
+		  node.addEventListener('click', function(evt){
+			var td = evt.target.closest('.layui-laydate-content td');
+			if(!td || td.classList.contains('laydate-disabled')){return;}
+			var key = td.getAttribute('lay-ymd') || ($(td).text().trim() + '_' + $(td).index());
+			var now = Date.now();
+			if(clickKey === key && now - clickTime < 600){
+			  clickKey = ''; clickTime = 0;
+			  var confirmBtn = panel.find('.laydate-btns-confirm,[lay-type="confirm"]');
+			  if(confirmBtn.length){ confirmBtn.last().trigger('click'); }
+			  return;
+			}
+			clickKey = key;
+			clickTime = now;
+		  }, true);
+		}, 50);
+	  },
+	  done: function(val){
+		if(val){
+		  var p = val.split(' - ');
+		  $('#hidden_start').val(p[0] || '');
+		  $('#hidden_end').val(p[1] || '');
+		}
+		else{
+		  $('#hidden_start').val('');
+		  $('#hidden_end').val('');
+		}
+	  }
+	});
+  }
+
+  $('body').on('click','#sign_time_picker',function(){
+	bindSingleDatePicker(this);
+	return false;
+  });
+
+  $('body').on('click','#contract_date_range',function(){
+	bindRangeDatePicker();
+	return false;
+  });
+
+  $('body').on('click','.partner-picker',function(){
+    var that=$(this), pickerType = that.data('picker') || 'customer';
+    var pickerWhere = pickerType === 'customer' ? {from:'contract'} : {};
+    oaPicker && oaPicker.picker(pickerType,1,function(data){
+      var m = data[0] || {};
+      var title = m.title || m.name || '';
+      that.val(title);
+      that.next().val(m.id || 0);
+      if(pickerType === 'supplier' || pickerType === 'subcontractor'){
+        if(m.contact_name){ $('[name="contact_name"]').val(m.contact_name); }
+        if(m.contact_mobile){ $('[name="contact_mobile"]').val(m.contact_mobile); }
+        if(m.address){ $('[name="contact_address"]').val(m.address); }
+      }
+      if(bizType === 'subcontract'){
+        $('[name="subcontractor_id"]').val(m.id || 0);
+      }
+    },pickerWhere);
+  });
+
+  // ---- 工具：收集 items / terms ----
+  function collectItems(){
+    var rows = [];
+    $('#itemBody tr').each(function(){
+      var r = {};
+      r.name         = $(this).find('[data-col="name"]').val();
+      r.quantity     = $(this).find('[data-col="quantity"]').val()||0;
+      r.unit         = $(this).find('[data-col="unit"]').val();
+      r.unit_price   = $(this).find('[data-col="unit_price"]').val()||0;
+      r.amount       = $(this).find('[data-col="amount"]').val()||0;
+      r.tax_rate     = $(this).find('[data-col="tax_rate"]').val()||0;
+      r.tax_amount   = $(this).find('[data-col="tax_amount"]').val()||0;
+      r.unit_price_tax = $(this).find('[data-col="unit_price_tax"]').val()||0;
+      r.amount_tax   = $(this).find('[data-col="amount_tax"]').val()||0;
+      r.remark       = $(this).find('[data-col="remark"]').val();
+      rows.push(r);
+    });
+    return rows;
+  }
+  function collectTerms(){
+    var rows = [];
+    $('#termBody tr').each(function(){
+      rows.push({ name: $(this).find('[data-col="name"]').val(), content: $(this).find('[data-col="content"]').val() });
+    });
+    return rows;
+  }
+
+  // ---- 工具：加行 ----
+  function addItemRow(d){
+    d = d || {}; var idx = $('#itemBody tr').length + 1;
+    var tr = '<tr>'
+      + '<td><input type="checkbox" class="item-chk"></td>'
+      + '<td class="text-center">' + idx + '</td>'
+      + '<td><input type="text" class="layui-input" data-col="name" value="'+(d.name||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="quantity" value="'+(d.quantity||'')+'"></td>'
+      + '<td><input type="text" class="layui-input" data-col="unit" value="'+(d.unit||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="unit_price" value="'+(d.unit_price||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="amount" value="'+(d.amount||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="tax_rate" value="'+(d.tax_rate||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="tax_amount" value="'+(d.tax_amount||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="unit_price_tax" value="'+(d.unit_price_tax||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="amount_tax" value="'+(d.amount_tax||'')+'"></td>'
+      + '<td><input type="text" class="layui-input" data-col="remark" value="'+(d.remark||'')+'"></td>'
+      + '</tr>';
+    $('#itemBody').append(tr); recalcTotals();
+  }
+  function addTermRow(d){
+    d = d || {}; var idx = $('#termBody tr').length + 1;
+    var tr = '<tr>'
+      + '<td><input type="checkbox" class="term-chk"></td>'
+      + '<td class="text-center">' + idx + '</td>'
+      + '<td><input type="text" class="layui-input" data-col="name" value="'+(d.name||'')+'"></td>'
+      + '<td><textarea class="layui-textarea" data-col="content" style="min-height:50px;">'+(d.content||'')+'</textarea></td>'
+      + '</tr>';
+    $('#termBody').append(tr);
+  }
+
+  // ---- 金额计算 ----
+  $(document).on('change blur','#itemBody .item-calc',function(){
+    var tr = $(this).closest('tr');
+    var qty = parseFloat(tr.find('[data-col="quantity"]').val())||0;
+    var up  = parseFloat(tr.find('[data-col="unit_price"]').val())||0;
+    var tr_ = parseFloat(tr.find('[data-col="tax_rate"]').val())||0;
+    var amt = (qty * up).toFixed(2);
+    var tax = (amt * tr_ / 100).toFixed(2);
+    var upt = up*(1+tr_/100);
+    var amt_tax = (qty * upt).toFixed(2);
+    tr.find('[data-col="amount"]').val(amt);
+    tr.find('[data-col="tax_amount"]').val(tax);
+    tr.find('[data-col="unit_price_tax"]').val(upt.toFixed(4));
+    tr.find('[data-col="amount_tax"]').val(amt_tax);
+    recalcTotals();
+  });
+  function recalcTotals(){
+    var notax=0,tax=0,total=0;
+    $('#itemBody tr').each(function(){
+      notax += parseFloat($(this).find('[data-col="amount"]').val())||0;
+      tax   += parseFloat($(this).find('[data-col="tax_amount"]').val())||0;
+      total += parseFloat($(this).find('[data-col="amount_tax"]').val())||0;
+    });
+    $('#total_notax').text(notax.toFixed(2));
+    $('#total_taxamt').text(tax.toFixed(2));
+    $('#total_tax').text(total.toFixed(2));
+  }
+
+  // ---- 加载已有数据 ----
+  function loadItems(){
+    $.get('/contract/api/get_items',{contract_id:contractId,biz_type:bizType},function(e){
+      if(e.code==0 && e.data.length){ $.each(e.data,function(i,d){ addItemRow(d); }); }
+    });
+  }
+  function loadTerms(){
+    $.get('/contract/api/get_terms',{contract_id:contractId,biz_type:bizType},function(e){
+      if(e.code==0 && e.data.length){ $.each(e.data,function(i,d){ addTermRow(d); }); }
+    });
+  }
+
+  // ---- 附件初始化（独立按钮） ----
+  function initItemAttach(){
+    if(!uploadPlus) return;
+    new uploadPlus({ target:'btnItemAttach', targetBox:'itemUploadBox', attachment:{
+      type:1, uidDelete:true,
+      ajaxSave:function(res){
+        var ids = ($('#item_file_ids').val()?$('#item_file_ids').val()+',':'')+res.data.id;
+        $('#item_file_ids').val(ids);
+        if(contractId>0){ tool.post('/contract/api/save_items',{contract_id:contractId,item_file_ids:ids,biz_type:bizType},{}); }
+      },
+      ajaxDelete:function(fid){}
+    }});
+  }
+  function initMainAttach(){
+    if(!uploadPlus) return;
+    new uploadPlus({ target:'btnMainAttach', targetBox:'mainUploadBox' });
+  }
+  function initTermAttach(){
+    if(!uploadPlus) return;
+    new uploadPlus({ target:'btnTermAttach', targetBox:'termUploadBox', attachment:{
+      type:1, uidDelete:true,
+      ajaxSave:function(res){
+        var ids = ($('#term_file_ids').val()?$('#term_file_ids').val()+',':'')+res.data.id;
+        $('#term_file_ids').val(ids);
+        if(contractId>0){ tool.post('/contract/api/save_terms',{contract_id:contractId,term_file_ids:ids,biz_type:bizType},{}); }
+      },
+      ajaxDelete:function(fid){}
+    }});
+  }
+  initMainAttach(); initItemAttach(); initTermAttach();
+
+  // ---- 保存：顺序执行 ----
+  function doSave(){
+    var formData = form.val('mainForm');
+    if(!formData.name){ layer.msg('请输入合同名称'); return; }
+    if(!formData.code){ layer.msg('请输入合同编号'); return; }
+    if(!formData.subject_id){ layer.msg('请选择签约主体'); return; }
+    if(!formData.customer){ layer.msg('请选择合同相对方'); return; }
+    if(!formData.sign_time){ layer.msg('请选择签订日期'); return; }
+    if(!formData.start_time || !formData.end_time){ layer.msg('请选择合同始止日期'); return; }
+    if(!formData.did){ layer.msg('请选择合同所属部门'); return; }
+    var loading = layer.load(1);
+    var items = collectItems();
+    var terms = collectTerms();
+    var itemFileIds = $('#item_file_ids').val();
+    var termFileIds = $('#term_file_ids').val();
+
+    // 1) 主表保存（add 或 edit）
+    tool.post(submitUrl, formData, function(res){
+      if(res.code !== 0){ layer.close(loading); layer.msg(res.msg); return; }
+      contractId = res.data ? (res.data.return_id || res.data.id || contractId) : contractId;
+      if(contractId > 0){ $('[name="id"]').val(contractId); $('[name="scene"]').val('edit'); }
+
+      var done = 0, err = '';
+      function checkDone(){
+        done++;
+        if(done === 2){ layer.close(loading); if(err){ layer.msg('保存完成，但明细/条款保存失败: '+err); } else { layer.msg('保存成功'); } }
+      }
+
+      // 2) 保存 items
+      tool.post('/contract/api/save_items',{contract_id:contractId, items:items, item_file_ids:itemFileIds, biz_type:bizType},function(r1){
+        if(r1.code !== 0) err += (r1.msg||'明细保存失败')+' ';
+        checkDone();
+      });
+      // 3) 保存 terms
+      tool.post('/contract/api/save_terms',{contract_id:contractId, terms:terms, term_file_ids:termFileIds, biz_type:bizType},function(r2){
+        if(r2.code !== 0) err += (r2.msg||'条款保存失败')+' ';
+        checkDone();
+      });
+    });
+  }
+
+  // 绑定保存按钮
+  $('#btnSave').on('click', doSave);
+
+  // 增减行
+  $('#btnItemAdd').on('click', function(){ addItemRow(); });
+  $('#btnItemDel').on('click', function(){ $('#itemBody .item-chk:checked').closest('tr').remove(); recalcTotals(); });
+  $('#checkAll').on('change',function(){ $('#itemBody .item-chk').prop('checked',this.checked); });
+  $('#btnTermAdd').on('click', function(){ addTermRow(); });
+  $('#btnTermDel').on('click', function(){ $('#termBody .term-chk:checked').closest('tr').remove(); });
+  $('#checkAllTerm').on('change',function(){ $('#termBody .term-chk').prop('checked',this.checked); });
+
+  // 导入数据
+  $('#btnImportItems').on('click', function(){ $('#importItemFile').click(); });
+  $('#importItemFile').on('change', function(){
+    var file = this.files[0]; if(!file) return;
+    var fd = new FormData(); fd.append('file', file);
+    var load = layer.load(1);
+    $.ajax({
+      url: '/contract/api/import_items', type: 'POST', data: fd, processData: false, contentType: false,
+      success: function(e){
+        layer.close(load);
+        if(e.code==0 && e.data && e.data.length){
+          layer.confirm('将导入 '+e.data.length+' 条数据', {btn:['覆盖现有','追加']} ,
+            function(i){ layer.close(i); $('#itemBody').empty(); $.each(e.data,function(k,d){addItemRow(d);}); },
+            function(i){ layer.close(i); $.each(e.data,function(k,d){addItemRow(d);}); }
+          );
+        } else { layer.msg(e.msg||'导入失败，请检查 CSV 格式'); }
+      },
+      error: function(){ layer.close(load); layer.msg('请求失败'); }
+    });
+    $(this).val('');
+  });
+
+  // 编辑模式：加载已有数据
+  if(contractId > 0){
+    $('[name="scene"]').val('edit');
+    loadItems(); loadTerms();
+  }
+}
+</script>
+{/block}

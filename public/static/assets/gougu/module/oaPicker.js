@@ -67,11 +67,23 @@ layui.define(['tool'], function (exports) {
 			add:'/contract/supplier/add',
 			cols:[{field:'id',width:90,title:'序号',align:'center'},{field:'title',title:'供应商名称'}]
 		},
+		'subcontractor':{
+			title:'选择分包商',
+			url:'/contract/api/get_subcontractor',
+			add:'/contract/subcontractor/add',
+			cols:[{field:'id',width:90,title:'序号',align:'center'},{field:'title',title:'分包商名称'},{field:'credit_code',title:'统一社会信用代码'}]
+		},
 		'contract':{
 			title:'选择销售合同',
 			url:'/contract/api/get_contract',
 			area: ['800px', '568px'],
 			cols:[{ field: 'code',width:160,title:'合同编号',align:'center'},{field:'name',title:'合同名称'},{ field:'customer',title:'关联客户',width: 240}]
+		},
+		'subcontract':{
+			title:'选择分包合同',
+			url:'/contract/api/get_subcontract',
+			area: ['800px', '568px'],
+			cols:[{ field: 'code',width:160,title:'合同编号',align:'center'},{field:'name',title:'合同名称'},{ field:'subcontractor_name',title:'分包单位',width: 240}]
 		},
 		'product':{
 			title:'选择产品',
@@ -327,6 +339,17 @@ layui.define(['tool'], function (exports) {
 						layer.close(idx);
 					}
 			})	
+		},
+		pickerInit:function(options){
+			let settings = options || {};
+			let pickerType = settings.type || 1;
+			let pickerWhere = settings.where || {};
+			let pickerCallback = settings.callback || function(){};
+			let pickerOptions = settings;
+			if (typeof settings.types !== 'undefined' && dataPicker[settings.types]) {
+				pickerOptions = $.extend({}, dataPicker[settings.types], settings);
+			}
+			return this.picker(pickerOptions, pickerType, pickerCallback, pickerWhere);
 		},
 		picker:function(types,type,callback,map){
 			let pickerIndex = new Date().getTime();

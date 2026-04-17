@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=0">
+	<title>文档信息</title>
+	<script>
+		console.log("PDF Preview URL: ", "{$url}");
+		window.onload = function() {
+			var iframe = document.querySelector('.preview-frame');
+			if (iframe) {
+				iframe.onerror = function() {
+					console.error("Iframe failed to load.");
+					document.querySelector('.preview-error').style.display = 'block';
+				};
+			}
+		};
+	</script>
+	<style>
+		body{margin:0;padding:0;font-family:"Microsoft YaHei",sans-serif;background:#f7f8fa;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+		.preview-wrap{width:100%;height:100vh;display:flex;flex-direction:column;flex:1;}
+		.preview-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid #eee;box-sizing:border-box;flex-shrink:0;z-index:100;}
+		.preview-title{font-size:15px;color:#333;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+		.preview-actions{display:flex;gap:8px;}
+		.preview-actions a{display:inline-block;padding:8px 18px;background:#16baaa;color:#fff;border-radius:6px;text-decoration:none;font-size:14px;white-space:nowrap;}
+		.preview-actions a:hover{background:#129e92;}
+		.preview-actions a.btn-secondary{background:#f1f1f1;color:#666;}
+		.preview-frame{flex:1;width:100%;height:calc(100vh - 56px);border:0;background:#fff;display:block;}
+		.preview-error{display:none;padding:20px;text-align:center;color:#ff5722;}
+		.empty-wrap{display:flex;align-items:center;justify-content:center;height:100vh;flex:1;}
+		.card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:48px 40px;text-align:center;max-width:420px;width:90%;}
+		.card .icon{font-size:48px;margin-bottom:16px;}
+		.card h3{margin:0 0 8px;font-size:18px;color:#333;}
+		.card p{margin:0 0 24px;font-size:14px;color:#888;line-height:1.6;}
+		.card a{display:inline-block;padding:10px 32px;background:#16baaa;color:#fff;border-radius:6px;text-decoration:none;font-size:15px;}
+		.card a:hover{background:#129e92;}
+	</style>
+</head>
+<body>
+{if condition="isset($preview_type) && $preview_type == 'pdf'"}
+<div class="preview-wrap">
+	<div class="preview-bar">
+		<div class="preview-title">{$file_name|default='文档预览'}</div>
+		<div class="preview-actions">
+			<a href="{$url}" target="_blank" class="btn-secondary">新窗口打开</a>
+			<a href="{$download_url|default=$url}" download>下载文件</a>
+		</div>
+	</div>
+	<div class="preview-error">预览加载失败，请尝试点击“新窗口打开”或“下载文件”。</div>
+	<iframe class="preview-frame" src="{$url}"></iframe>
+</div>
+{else /}
+<div class="empty-wrap">
+	<div class="card">
+		<div class="icon">📄</div>
+		<h3>Office 文档预览</h3>
+		<p>当前环境不支持在线预览 Office 文档，<br>请下载到本地后使用 WPS 或 Microsoft Office 打开。</p>
+		<a href="{$download_url|default=$url}" download>下载文件</a>
+	</div>
+</div>
+{/if}
+</body>
+</html>

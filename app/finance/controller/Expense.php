@@ -103,6 +103,7 @@ class Expense extends BaseController
 			if (isset($param['check_status']) && $param['check_status'] != "") {
                 $where[] = ['check_status', '=', $param['check_status']];
             }
+			$this->applyCompanyFilter($where);
             $list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         }
@@ -271,6 +272,7 @@ class Expense extends BaseController
             if (isset($param['pay_status']) && $param['pay_status'] != "") {
                 $where[] = ['pay_status', '=', $param['pay_status']];
             }
+			$this->applyCompanyFilter($where);
 			$list = $this->model->datalist($param,$where);
 			
 			$cost = $this->model::where($where)->sum('cost');					

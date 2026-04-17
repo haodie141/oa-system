@@ -47,6 +47,8 @@ class DepartmentChange extends Model
 				$item['admin_name'] = Db::name('Admin')->where('id','=',$item['admin_id'])->value('name');
 				$item['from_department'] = Db::name('Department')->where(['id' => $item['from_did']])->value('title');
 				$item['to_department'] = Db::name('Department')->where(['id' => $item['to_did']])->value('title');
+				$item['from_company_name'] = $item['from_company_id'] > 0 ? Db::name('Enterprise')->where('id',$item['from_company_id'])->value('title') : '-';
+				$item['to_company_name'] = $item['to_company_id'] > 0 ? Db::name('Enterprise')->where('id',$item['to_company_id'])->value('title') : '-';
 				$item['move_time'] = to_date($item['move_time'],'Y-m-d');			
 				$status_str = '未执行';
 				$connect_time_str = '-';
@@ -104,8 +106,10 @@ class DepartmentChange extends Model
         $info = self::find($id);
 		$info['name'] = Db::name('Admin')->where('id','=',$info['uid'])->value('name');
 		$info['admin_name'] = Db::name('Admin')->where('id','=',$info['admin_id'])->value('name');
-        $info['from_department'] = Db::name('Department')->where(['id' => $info['from_did']])->value('title');
-		$info['to_department'] = Db::name('Department')->where(['id' => $info['to_did']])->value('title');
+        $info['from_department']    = Db::name('Department')->where(['id' => $info['from_did']])->value('title');
+		$info['to_department']      = Db::name('Department')->where(['id' => $info['to_did']])->value('title');
+		$info['from_company_name']  = $info['from_company_id'] > 0 ? Db::name('Enterprise')->where('id',$info['from_company_id'])->value('title') : '-';
+		$info['to_company_name']    = $info['to_company_id']   > 0 ? Db::name('Enterprise')->where('id',$info['to_company_id'])->value('title')   : '-';
         $info['move_time'] = to_date($info['move_time'],'Y-m-d');
 		
 		$status_str = '未执行';

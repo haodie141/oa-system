@@ -16,11 +16,13 @@ declare (strict_types = 1);
 namespace app\api;
 
 use think\exception\HttpResponseException;
+use think\facade\Cache;
 use think\facade\Request;
 use think\facade\Session;
 use think\facade\View;
 use think\facade\Db;
 use think\Response;
+use systematic\Systematic;
 
 /**
  * 控制器基础类
@@ -61,6 +63,8 @@ abstract class BaseController
     protected $uid;
     protected $did;
     protected $pid;
+	protected $company_id;
+	protected $is_admin = false;
     /**
      * 构造方法
      * @access public
@@ -74,6 +78,7 @@ abstract class BaseController
         $this->uid = 0;
         $this->did = 0;
 		$this->pid = 0;
+		$this->company_id = 0;
         $this->jwt_conf = get_system_config('token');
         // 控制器初始化
         $this->initialize();
@@ -102,9 +107,42 @@ abstract class BaseController
 			$login_admin = get_admin($this->uid);
 			$this->did = $login_admin['did'];
 			$this->pid = $login_admin['pid'];
+			$admin_type = (int)($login_admin['type'] ?? 0);
+			$this->is_admin = in_array($admin_type, [1, 2]);
+			$can_switch_company = $this->hasRule('home/api/switch_company');
+			if (Session::has('current_company_id')) {
+				$this->company_id = (int) Session::get('current_company_id');
+			} else {
+				$this->company_id = (int) ($login_admin['company_id'] ?? 0);
+				Session::set('current_company_id', $this->company_id);
+			}
+			if (!$can_switch_company) {
+				$this->company_id = (int) ($login_admin['company_id'] ?? 0);
+				Session::set('current_company_id', $this->company_id);
+			}
 			View::assign('login_admin', $login_admin);
 		}
     }
+
+    protected function hasRule(string $src): bool
+    {
+        try {
+            $uid = $this->uid;
+            if ($uid == 1) {
+                return true;
+            }
+            $GOUGU = new Systematic();
+            $GOUGU->auth($uid);
+            $auth_list = Cache::get('RulesSrc' . $uid);
+            if (empty($auth_list) || !is_array($auth_list)) {
+                return false;
+            }
+            return in_array($src, $auth_list);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /**
      * Api处理成功结果返回方法
      * @param      $message

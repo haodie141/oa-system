@@ -4,6 +4,7 @@
 	.tree-left{width:200px; float:left; height:calc(100vh - 81px); overflow-y: auto; border:1px solid #eeeeee; border-right:0; background-color:#fbfbfb; padding:12px 12px 12px 5px;}
 	.tree-left::-webkit-scrollbar {width: 0;}
 	.tree-left h3{font-size:16px; height:30px; padding-left:10px; font-weight:800}
+	.tree-left .layui-tree-main.on{background:#e8f5e9; border-radius:4px;}
 	.btn-group-2 .layui-btn-warm,.btn-group-0 .layui-btn-danger,.btn-group-2 .layui-btn-danger{display:none;}
   </style>
 {/block}
@@ -11,7 +12,7 @@
 {block name="body"}
 <div class="p-page">
 	<div class="tree-left">
-		<h3>企业组织架构</h3>
+		<h3>公司 &amp; 部门</h3>
 		<div id="depament"></div>
 	</div>
 	<div class="body-table" style="margin-left:200px; overflow:hidden;">
@@ -36,6 +37,7 @@
 			</div>
 			<div class="layui-input-inline" style="width:150px;">
 				<input type="text" name="did" style="display:none;" value="0" />
+				<input type="text" name="company_id" style="display:none;" value="" />
 				<button class="layui-btn layui-btn-normal" lay-submit="" lay-filter="table-search"><i class="layui-icon layui-icon-search mr-1"></i>搜索</button>
 				<button type="reset" class="layui-btn layui-btn-reset" lay-filter="table-reset">重置</button>
 			</div>
@@ -63,20 +65,24 @@
 	function gouguInit() {
 		var table = layui.tablePlus,tool = layui.tool,tree = layui.tree,form = layui.form,uploadPlus = layui.uploadPlus;			
 		$.ajax({
-			url: "/api/index/get_department_tree",
+			url: "/api/index/get_company_tree",
 			type:'get',
 			success:function(res){					
-				//仅节点左侧图标控制收缩
 				tree.render({
 					elem: '#depament',
 					data: res.trees,
-					onlyIconControl: true,  //是否仅允许节点左侧图标控制展开收缩
+					onlyIconControl: true,  
 					click: function(obj){
-						//layer.msg(JSON.stringify(obj.data));
 						$('#depament').find('.layui-tree-main').removeClass('on');
 						$(obj.elem).find('.layui-tree-main').eq(0).addClass('on');
-						$('[name="did"]').val(obj.data.id);
-						layui.form.render('select');
+						var d = obj.data;
+						if (d.type === 'company') {
+							$('[name="company_id"]').val(d.company_id);
+							$('[name="did"]').val('');
+						} else {
+							$('[name="company_id"]').val(d.company_id);
+							$('[name="did"]').val(d.did);
+						}
 						$('[lay-filter="table-search"]').click();
 					}
 				});	
@@ -85,6 +91,8 @@
 		
 		$('[lay-filter="table-reset"]').click(function(){
 			$('#depament').find('.layui-tree-main').removeClass('on');
+			$('[name="company_id"]').val('');
+			$('[name="did"]').val('0');
 		});
 		
 		form.on('select(status)', function(data){
@@ -155,6 +163,9 @@
 							return html;
 						}
 					},
+					{field: 'company_name',title: '所属公司',width: 160, templet: function(d){
+						return d.company_name ? d.company_name : '<span style="color:#ccc">未分配</span>';
+					}},
 					{field: 'department',title: '所在主部门',width: 100},
 					{field: 'departments',title: '所在次部门',width: 160},
 					{field: 'position',title: '岗位职称',align: 'center',width: 100},
@@ -200,8 +211,8 @@
 					"use":'import',
 					"url":'/api/import/import_admin',
 					"import":{
-						"template":'/static/home/file/勾股OA员工导入模板.xlsx',
-						"tips":'如果导入失败，请根据提示注意检查表格数据，部门、职位需要是系统中存在的数据，如果不存在的话可能会导入失败。'
+						"template":'/static/home/file/OA系统员工导入模板.xlsx',
+						"tips":'如果导入失败，请根据提示检查表格数据。带*号为必填项，部门、职位、公司必须与系统中的名称完全一致，员工类型填写：正式/试用/实习，身份类型填写：企业员工/劳动派遣/兼职人员。'
 					},
 					callback:function(res){
 						layui.pageTable.reload();

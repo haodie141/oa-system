@@ -369,66 +369,22 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 			if(action_id === undefined || check_status === undefined || check_flow_id === undefined){
 				return false;
 			}
-			//获取审批信息
-			$.ajax({
-				url: "/api/check/get_flow_nodes",
-				type:'get',
-				data:{check_name:me.sets.check_name,action_id:action_id,flow_id:check_flow_id},
-				success: function (e) {
-					if (e.code == 0) {
-						if(check_status==0){
-							if(action_id==0){
-								if(e.data.length>0){
-									checkBox.append(me.createTemplate(e.data));
-								}
-								else{
-									let none = '<h3 class="pb-2">审批操作</h3>\
-												<table class="layui-table layui-table-form">\
-												<tr>\
-												<td class="layui-td-gray-2">审批流程<font>*</font></td>\
-												<td><input type="text" name="flow_id" value="" autocomplete="off" placeholder="未设置审批流程，请联系管理员设置" lay-verify="required" lay-reqtext="未设置审批流程，请联系管理员设置" class="layui-input" readonly></td>\
-												</tr>\
-												</table>';
-									checkBox.append(none);
-								}
-							}
-							else{
-								checkBox.append(me.initTemplate(e.data));
-							}
-						}
-						else if(check_status==4){
-							checkBox.append(me.backTemplate(e.data));
-						}
-						else{
-							checkBox.append(me.checkTemplate(e.data));
-							var fileUp = new uploadPlus({
-								"target":'uploadBtnCheck',
-								"targetBox":'uploadBoxCheck',
-							});
-						}
-						form.render();
-					}
-				}
-			})
-			
-			//选择审批流
-			form.on('select(flowtype)', function(data){
-				var check_type = data.elem[data.elem.selectedIndex].title;
-				if(data.value==''){
+			let renderFlowUsers = function(flowId, checkType){
+				if(flowId==''){
 					$('#checkTR').html(me.uidsTemplate());
 					checkBox.find('[name="check_copy_unames"]').val('');
 					checkBox.find('[name="check_copy_uids"]').val('');
 					form.render();
 					return false;
 				}
-				if(check_type == 1){
+				if(checkType == 1){
 					$('#checkTR').html(me.uidsTemplate());
 					form.render();
 				}
 				$.ajax({
 					url: "/api/check/get_flow_users",
 					type:'get',
-					data:{id:data.value},
+					data:{id:flowId},
 					success: function (e) {
 						if (e.code == 0) {
 							var flow_li='',flow_idx=0;
@@ -437,7 +393,7 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 								checkBox.find('[name="check_copy_unames"]').val(e.data.copy_unames);
 								checkBox.find('[name="check_copy_uids"]').val(e.data.copy_uids.split(','));
 							}
-							if(check_type == 2 || check_type == 3){
+							if(checkType == 2 || checkType == 3){
 								for(var a=0;a<flow_data.length;a++){
 									var check_types = '',check_role = '',user_li='';
 									if(flow_data[a].check_types==1){
@@ -446,7 +402,6 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 									if(flow_data[a].check_types==2){
 										check_types= ' <span class="layui-badge layui-bg-orange">或签</span>';
 									}
-									
 									if(flow_data[a].check_role==1){
 										check_role = '当前部门负责人';
 									}
@@ -480,7 +435,7 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 								}
 								if(flow_li==''){
 									flow_li='<span style="color:#999;">审批流程错误，请联系管理员设置</span>';
-								}								
+								}
 								formHtml = '<td class="layui-td-gray-2">审批流</td>\
 											<td>\
 												<ul id="flowList" class="layui-timeline">'+flow_li+'</ul>\
@@ -490,7 +445,62 @@ layui.define(['tool','oaPicker','uploadPlus'], function (exports) {
 						}
 					}
 				})
+			}
+			//获取审批信息
+			$.ajax({
+				url: "/api/check/get_flow_nodes",
+				type:'get',
+				data:{check_name:me.sets.check_name,action_id:action_id,flow_id:check_flow_id},
+
+				success: function (e) {
+					if (e.code == 0) {
+						if(check_status==0){
+							if(action_id==0){
+								if(e.data.length>0){
+									checkBox.append(me.createTemplate(e.data));
+								}
+								else{
+									let none = '<h3 class="pb-2">审批操作</h3>\
+												<table class="layui-table layui-table-form">\
+												<tr>\
+												<td class="layui-td-gray-2">审批流程<font>*</font></td>\
+												<td><input type="text" name="flow_id" value="" autocomplete="off" placeholder="未设置审批流程，请联系管理员设置" lay-verify="required" lay-reqtext="未设置审批流程，请联系管理员设置" class="layui-input" readonly></td>\
+												</tr>\
+												</table>';
+									checkBox.append(none);
+								}
+							}
+							else{
+								checkBox.append(me.initTemplate(e.data));
+							}
+						}
+						else if(check_status==4){
+							checkBox.append(me.backTemplate(e.data));
+						}
+						else{
+							checkBox.append(me.checkTemplate(e.data));
+							var fileUp = new uploadPlus({
+								"target":'uploadBtnCheck',
+								"targetBox":'uploadBoxCheck',
+							});
+						}
+						form.render();
+						if(check_status==0 && action_id==0 && e.data.length==1){
+							let singleFlow = e.data[0];
+							checkBox.find('select[name="flow_id"]').val(singleFlow.id);
+							form.render('select');
+							renderFlowUsers(singleFlow.id, singleFlow.check_type);
+						}
+					}
+				}
+			})
+			
+			//选择审批流
+			form.on('select(flowtype)', function(data){
+				var check_type = data.elem[data.elem.selectedIndex].title;
+				renderFlowUsers(data.value, check_type);
 			});
+
 			
 			//提交审批
 			form.on('submit(checkform)', function(data){

@@ -1,6 +1,103 @@
 {extend name="../../base/view/common/base" /}
 {block name="style"}
 <link rel="stylesheet" href="{__GOUGU__}/gougu/css/layout.css" media="all">
+<style>
+	/* 顶栏的公司切换按钮（树节点弹层触发器） */
+	#company-switch-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		/* 颜色继承顶栏主题：浅色主题下是 #323232，深色主题下是 #fff */
+		color: inherit;
+		background-color: rgba(127, 127, 127, 0.08);
+		border: 1px solid rgba(127, 127, 127, 0.22);
+		border-radius: 4px;
+		padding: 0 12px;
+		font-size: 13px;
+		cursor: pointer;
+		outline: none;
+		height: 32px;
+		line-height: normal;
+		max-width: 260px;
+		vertical-align: middle;
+		user-select: none;
+		transition: all 0.2s ease;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	#company-switch-btn:hover:not(.disabled) {
+		background-color: rgba(127, 127, 127, 0.16);
+		border-color: rgba(127, 127, 127, 0.4);
+	}
+	#company-switch-btn.disabled {
+		cursor: default;
+		opacity: 0.6;
+		border-style: dashed;
+	}
+	/* inline SVG 图标，跟随 currentColor 自动适配主题色 */
+	#company-switch-btn .co-ico,
+	#company-switch-btn .co-caret {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+	#company-switch-btn .co-ico svg { width: 15px; height: 15px; }
+	#company-switch-btn .co-caret svg { width: 10px; height: 10px; }
+	#company-switch-btn .co-name {
+		font-weight: 500;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* 弹层内树样式 */
+	.company-tree-wrap {
+		padding: 12px 10px 10px;
+		background-color: #fff;
+	}
+	.company-tree-wrap .company-tree-search {
+		margin-bottom: 10px;
+	}
+	.company-tree-wrap .company-tree-search input {
+		width: 100%;
+		height: 32px;
+		line-height: 32px;
+		padding: 0 10px;
+		border: 1px solid #e6e6e6;
+		border-radius: 4px;
+		outline: none;
+		font-size: 13px;
+		box-sizing: border-box;
+	}
+	.company-tree-wrap .company-tree-search input:focus {
+		border-color: #1A75FF;
+	}
+	.company-tree-wrap .layui-tree-set {
+		margin: 2px 0;
+	}
+	.company-tree-wrap .layui-tree-entry:hover {
+		background-color: #F2F8FF;
+	}
+	.company-tree-wrap .layui-tree-entry.co-current > .layui-tree-main .layui-tree-txt {
+		color: #1A75FF;
+		font-weight: 600;
+	}
+	.company-tree-wrap .co-badge-all {
+		display: inline-block;
+		margin-left: 6px;
+		padding: 0 6px;
+		height: 18px;
+		line-height: 18px;
+		font-size: 11px;
+		color: #fff;
+		background-color: #1A75FF;
+		border-radius: 2px;
+		vertical-align: middle;
+	}
+
+</style>
 {/block}
 <!-- 主体 -->
 {block name="body"}
@@ -16,9 +113,18 @@
                     <span class="gg-head-item gg-head-cache">
                         <a href="javascript:;" gg-event="cache" data-href="/api/index/cache_clear" title="清空缓存"><i class="layui-icon layui-icon-fonts-clear"></i></a>
                     </span>
-					<span class="gg-head-item gg-head-home">
-                        <a class="tab-a" data-href="/crud/crud/index" data-title="简单CRUD" title="简单CRUD"><i class="layui-icon layui-icon-template"></i></a>
-                    </span>
+					<!-- 分公司切换 -->
+				<span class="gg-head-item" style="display:inline-block;vertical-align:middle;padding:0 8px;">
+					<div id="company-switch-btn" title="切换当前公司">
+						<i class="co-ico" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>
+						</i>
+						<span class="co-name">当前公司</span>
+						<i class="co-caret" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+						</i>
+					</div>
+				</span>
                 </div>
 
                 <div class="layui-layout-right">
@@ -31,7 +137,7 @@
                         <a href="javascript:;" gg-event="screen" data-screen="full">
                             <i class="fullScreen layui-icon layui-icon-screen-full"></i>
                         </a>
-                    </span>
+					</span>
 					<span class="gg-head-item gg-head-set">
                         <a href="javascript:;" id="theme" title="切换主题">
                             <i class="layui-icon layui-icon-set"></i>
@@ -186,24 +292,21 @@
 				})
 			}
 		});
-		//轮循获取消息
+
+		// 轮循获取消息
 		let msg_num = 0,msg_bool=false;
 		const msgSound = document.getElementById("msgSound");
 		$(document).ready(function(){
 			$(document).one('click',function(){
 				msg_bool = true;
-				//console.log("页面被点击了");
 			});
 		});
-		
 		$("#GouguAppBody").find('.gg-tab-page.layui-show iframe').on("load", function() {
 			var iframeDocument = $(this).contents();
 			iframeDocument.one('click',function(){
 				msg_bool = true;
-				//console.log("子页面被点击了");
 			});
-		});	
-		
+		});
 		var getStatus = setInterval(function () {
 			$.ajax({
 				url: "/api/index/get_msg",
@@ -226,6 +329,131 @@
 				}
 			})
 		}, 10000);
+
+		// 分公司树形切换
+		var enterpriseData = {:json_encode($enterprise_list)};
+		var currentCid = {$current_company_id};
+		var canSwitch = {$can_switch_company};
+
+		function getCoName(cid){
+			if(cid == 0) return '全部公司';
+			for(var i=0;i<enterpriseData.length;i++){
+				if(enterpriseData[i].id == cid) return enterpriseData[i].title;
+			}
+			return '全部公司';
+		}
+
+		// 构造树形数据（根据 pid 嵌套），并在根部加入"全部公司"虚拟节点
+		function buildCompanyTree(list){
+			var map = {}; var roots = [];
+			list.forEach(function(c){ map[c.id] = { id: c.id, title: c.title, pid: c.pid, children: [] }; });
+			list.forEach(function(c){
+				var node = map[c.id];
+				if(c.pid && map[c.pid]){ map[c.pid].children.push(node); }
+				else { roots.push(node); }
+			});
+			return [{ id: 0, title: '全部公司', isAll: true, spread: true, children: [] }].concat(roots.map(function(n){ n.spread = true; return n; }));
+		}
+
+		// 按关键字滤树，命中的节点以及其祖先都保留
+		function filterCompanyTree(tree, keyword){
+			if(!keyword) return tree;
+			var kw = keyword.toLowerCase();
+			function walk(nodes){
+				var result = [];
+				nodes.forEach(function(n){
+					var matched = (n.title || '').toLowerCase().indexOf(kw) !== -1;
+					var childMatched = walk(n.children || []);
+					if(matched || childMatched.length){
+						result.push(Object.assign({}, n, { spread: true, children: childMatched }));
+					}
+				});
+				return result;
+			}
+			return walk(tree);
+		}
+
+		// 初始化按钮文本
+		function refreshCompanyBtnText(){
+			$('#company-switch-btn .co-name').text(getCoName(currentCid));
+			$('#company-switch-btn').attr('title', '当前公司：' + getCoName(currentCid));
+		}
+		refreshCompanyBtnText();
+
+		if(canSwitch != 1){
+			// 无切换权限：按钮禁用（仍展示名称，但点击无效）
+			$('#company-switch-btn').addClass('disabled').find('.co-caret').remove();
+		} else {
+			$('#company-switch-btn').on('click', function(){
+				var fullTree = buildCompanyTree(enterpriseData);
+				var html = [
+					'<div class="company-tree-wrap">',
+					  '<div class="company-tree-search"><input type="text" id="company-tree-kw" placeholder="搜索公司名称" autocomplete="off"></div>',
+					  '<div id="company-tree" style="max-height:400px;overflow:auto"></div>',
+					'</div>'
+				].join('');
+
+				layer.open({
+					type: 1,
+					title: '切换公司',
+					area: ['340px', '520px'],
+					shadeClose: true,
+					skin: 'layui-layer-rim',
+					content: html,
+					success: function(layero, idx){
+						layui.use(['tree'], function(){
+							var tree = layui.tree;
+							var renderCompanyTree = function(data){
+								tree.render({
+									elem: '#company-tree',
+									data: data,
+									showCheckbox: false,
+									onlyIconControl: false,
+									click: function(obj){
+										var cid = parseInt(obj.data.id);
+										if(cid === currentCid){
+											layer.msg('当前已是此公司', {time: 1000});
+											return;
+										}
+										$.ajax({
+											url: '/home/api/switch_company',
+											type: 'post',
+											data: {company_id: cid},
+											success: function(e){
+												if(e.code == 0){
+													currentCid = cid;
+													refreshCompanyBtnText();
+													layer.msg('已切换到：' + getCoName(cid), {time: 1200});
+													layer.close(idx);
+													setTimeout(function(){ window.location.reload(); }, 700);
+												} else { layer.msg(e.msg || '切换失败'); }
+											}
+										});
+									}
+								});
+								// 标记当前节点
+								setTimeout(function(){
+									var $entries = layero.find('.layui-tree-entry');
+									$entries.removeClass('co-current');
+									$entries.each(function(){
+										var $e = $(this);
+										var txt = $e.find('.layui-tree-txt').first().text();
+										if(txt === getCoName(currentCid)) { $e.addClass('co-current'); }
+									});
+								}, 30);
+							};
+							renderCompanyTree(fullTree);
+
+							layero.find('#company-tree-kw').on('input', function(){
+								var kw = $(this).val().trim();
+								renderCompanyTree(filterCompanyTree(fullTree, kw));
+							});
+						});
+					}
+				});
+			});
+		}
+
 	}
 
 	function createWatermark(){

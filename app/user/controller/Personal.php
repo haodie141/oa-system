@@ -72,6 +72,11 @@ class Personal extends BaseController
 			if (!empty($param['did'])) {
 				$where[] = ['did', '=',$param['did']];
             }
+			if (!empty($param['company_id'])) {
+				$where[] = ['to_company_id', '=', (int)$param['company_id']];
+			} elseif ($this->company_id > 0) {
+				$where[] = ['to_company_id', '=', $this->company_id];
+			}
 			//按时间检索
 			if (!empty($param['move_time'])) {
 				$move_time =explode('~', $param['move_time']);
@@ -107,17 +112,26 @@ class Personal extends BaseController
 					return to_assign(1, "该员工有调动记录未完成，不能重复申请");
 				}
                 $param['admin_id'] = $this->uid;
+				// 自动填充调出/调入公司
+				if (empty($param['from_company_id'])) {
+					$param['from_company_id'] = (int)Db::name('Admin')->where('id', $uid)->value('company_id');
+				}
+				if (empty($param['to_company_id']) && !empty($param['to_did'])) {
+					$param['to_company_id'] = (int)Db::name('Department')->where('id', $param['to_did'])->value('company_id');
+				}
                 $model->add($param);
             }
         } else {
             $id = isset($param['id']) ? $param['id'] : 0;
             $department = set_recursion(get_department());
+            $enterprise_list = Db::name('Enterprise')->where('status',1)->order('id asc')->select()->toArray();
             if ($id > 0) {
                 $model = new DepartmentChange();
 				$detail = $model->getById($id);
                 View::assign('detail', $detail);
             }
             View::assign('department', $department);
+            View::assign('enterprise_list', $enterprise_list);
             View::assign('id', $id);
 			if(is_mobile()){
 				return view('qiye@/approve/add_change');
@@ -201,6 +215,11 @@ class Personal extends BaseController
 			if (!empty($param['did'])) {
 				$where[] = ['did', '=',$param['did']];
             }
+			if (!empty($param['company_id'])) {
+				$where[] = ['company_id', '=', (int)$param['company_id']];
+			} elseif ($this->company_id > 0) {
+				$where[] = ['company_id', '=', $this->company_id];
+			}
 			//按时间检索
 			if (!empty($param['quit_time'])) {
 				$quit_time =explode('~', $param['quit_time']);
@@ -229,26 +248,32 @@ class Personal extends BaseController
 				}
 				$detail = $model->edit($param);
             } else {
-				$has = Db::name('PersonalQuit')->where(['uid'=>$param['uid'],'delete_time'=>0])->count();
-				if($has>0){
-					return to_assign(1, "该员工已申请有离职记录，不能重复申请");
-				}
+                $has = Db::name('PersonalQuit')->where(['uid'=>$param['uid'],'delete_time'=>0])->count();
+                if($has>0){
+                    return to_assign(1, "该员工已申请有离职记录，不能重复申请");
+                }
                 $param['admin_id'] = $this->uid;
+                // 自动记录离职员工所属公司
+                if (empty($param['company_id']) && !empty($param['uid'])) {
+                    $param['company_id'] = (int)Db::name('Admin')->where('id',$param['uid'])->value('company_id');
+                }
                 $detail = $model->add($param);
             }
         } else {
             $id = isset($param['id']) ? $param['id'] : 0;
-			$uid = isset($param['uid']) ? $param['uid'] : 0;
+            $uid = isset($param['uid']) ? $param['uid'] : 0;
             $detail=[];
-			if($uid>0){
-				$admin = get_admin($uid);
-				$detail['name'] = $admin['name'];
-				$detail['did'] = $admin['did'];
-				$detail['department'] = $admin['department'];
-			}
+            if($uid>0){
+                $admin = get_admin($uid);
+                $detail['name'] = $admin['name'];
+                $detail['did'] = $admin['did'];
+                $detail['department'] = $admin['department'];
+                $detail['company_id'] = $admin['company_id'] ?? 0;
+                $detail['company_name'] = Db::name('Enterprise')->where('id',$detail['company_id'])->value('title') ?? '';
+            }
             if ($id>0) {
                 $model = new PersonalQuit();
-				$detail = $model->getById($id);
+                $detail = $model->getById($id);
             }
             View::assign('id', $id);
             View::assign('detail', $detail);

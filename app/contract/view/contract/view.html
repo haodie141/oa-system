@@ -10,72 +10,57 @@
 {block name="body"}
 <div class="p-page">
 	<h3 class="pb-2">合同详情</h3>
-	<table class="layui-table layui-table-form">
+	<table class="layui-table layui-table-form" style="table-layout:fixed;width:100%;">
+		<colgroup><col style="width:110px"><col><col style="width:110px"><col><col style="width:110px"><col></colgroup>
+		<tr>
+			<td class="layui-td-gray">单据编号</td>
+			<td>{$detail.serial_no|default='-'}</td>
+			<td class="layui-td-gray">合同编号</td>
+			<td colspan="3">{$detail.code}</td>
+		</tr>
 		<tr>
 			<td class="layui-td-gray">合同名称</td>
 			<td colspan="3">{$detail.name}</td>
-			<td class="layui-td-gray">合同编号</td>
-			<td>{$detail.code}</td>
+			<td class="layui-td-gray">乙方</td>
+			<td>{$detail.subject_title}</td>
 		</tr>
 		<tr>
-			<td class="layui-td-gray">签约主体<span style="font-size:12px;">(乙方)</span></td>
-			<td colspan="3">{$detail.subject_title}</td>
-			<td class="layui-td-gray-2">合同始止日期</td>
-			<td>{$detail.start_time} 至 {$detail.end_time}</td>
+			<td class="layui-td-gray">工程名称</td>
+			<td colspan="2">
+				{gt name="$detail.project_id" value="0"}
+				{$detail.project_name} <span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/project/index/view?id={$detail.project_id}">详情</span>
+				{else/} - {/gt}
+			</td>
+			<td class="layui-td-gray">甲方</td>
+			<td colspan="2">{$detail.customer}</td>
 		</tr>
 		<tr>
-			<td class="layui-td-gray">客户名称<span style="font-size:12px;">(甲方)</span></td>
-			<td colspan="3">{$detail.customer}</td>
-			<td class="layui-td-gray">签约客户代表</td>
-			<td>{$detail.contact_name}</td>
+			<td class="layui-td-gray">签订日期</td>
+			<td>{notempty name="$detail.sign_time"}{$detail.sign_time}{else/}-{/notempty}</td>
+			<td class="layui-td-gray">合同始止日期</td>
+			<td colspan="3">{$detail.start_time} 至 {$detail.end_time}</td>
 		</tr>
 		<tr>
-			<td class="layui-td-gray-2">客户联系地址</td>
-			<td colspan="3">{$detail.contact_address|default='-'}</td>
-			<td class="layui-td-gray">客户联系电话</td>
-			<td>{$detail.contact_mobile|default='-'}</td>
-		</tr>
-		{notempty name="$detail.remark"}
-		<tr>
-			<td class="layui-td-gray">关联机会线索</td>
-			<td colspan="5">{$detail.chance} <span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/customer/chance/view/?id={$detail.chance_id}">详情</span></td>
-		</tr>
-		{/notempty}
-		<tr>
-			<td class="layui-td-gray">合同金额</td>
-			<td>{$detail.cost}</td>
-			<td class="layui-td-gray">合同性质</td>
-			<td>{$detail.types_name}</td>
-			<td class="layui-td-gray">合同类别</td>
-			<td>{$detail.cate_title}</td>
+			<td class="layui-td-gray">合同工期</td>
+			<td>{$detail.duration|default=0} 天</td>
+			<td class="layui-td-gray">审核类型</td>
+			<td>{if $detail.review_type==1}内部审核{elseif $detail.review_type==2}外部审核{else}-{/if}</td>
+			<td class="layui-td-gray"></td>
+			<td></td>
 		</tr>
 		<tr>
-			<td colspan="6"><strong>签订信息</strong></td>
-		</tr>
-		<tr>
-			<td class="layui-td-gray-2">合同签订人</td>
-			<td>{$detail.sign_name}</td>
 			<td class="layui-td-gray-2">合同所属部门</td>
-			<td>{$detail.sign_department}</td>
-			<td class="layui-td-gray-2">合同签订日期</td>
-			<td>{$detail.sign_time}</td>
+			<td>{$detail.sign_department|default=$detail.department_company_name|default='-'}</td>
+			<td class="layui-td-gray"></td>
+			<td></td>
+			<td class="layui-td-gray"></td>
+			<td></td>
 		</tr>
-		<tr>
-			<td class="layui-td-gray-2">合同制定人</td>
-			<td>{$detail.prepared_name|default='-'}</td>
-			<td class="layui-td-gray-2">合同保管人</td>
-			<td>{$detail.keeper_name|default='-'} <span id="keeper" data-ids="{$detail.keeper_uid}" data-names="{$detail.keeper_name}" class="layui-btn layui-btn-xs layui-btn-normal ml-1">更改</span></td>
-			<td class="layui-td-gray">合同共享人员</td>
-			<td colspan="3">{$detail.share_names|default='-'} <span id="shares" data-ids="{$detail.share_ids}" data-names="{$detail.share_names}" class="layui-btn layui-btn-xs layui-btn-normal ml-1">更改</span></td>
-		</tr>
-		{eq name="$detail.types" value="2"}{include file="/contract/view_product"}{/eq}		
-		{eq name="$detail.types" value="3"}{include file="/contract/view_service"}{/eq}	
+		
 		{notempty name="$detail.file_ids"}
 		<tr>
-			<td colspan="6"><strong>相关附件</strong></td>
-		</tr>
-		<tr>
-			<td colspan="6">
+			<td class="layui-td-gray">合同上传</td>
+			<td colspan="5">
 				<div class="layui-row">
 					{volist name="$detail.file_array" id="vo"}
 					<div class="layui-col-md4">{:file_card($vo,'view')}</div>
@@ -84,6 +69,126 @@
 			</td>
 		</tr>
 		{/notempty}
+		<tr>
+			<td class="layui-td-gray-2">备注</td>
+			<td colspan="5">{$detail.remark|default='-'}</td>
+		</tr>
+		
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>合同内容</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">不含税金额</td>
+			<td><strong class="green">{$detail.no_tax_cost|default='0.00'}</strong> 元</td>
+			<td class="layui-td-gray">税金</td>
+			<td><strong class="green">{$detail.tax|default='0.00'}</strong> 元</td>
+			<td class="layui-td-gray">含税金额</td>
+			<td><strong class="green">{$detail.cost|default='0.00'}</strong> 元</td>
+		</tr>
+		{notempty name="contract_items"}
+		<tr>
+			<td colspan="6" style="padding:0;">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<thead>
+						<tr>
+							<th width="50" style="text-align:center">序号</th>
+							<th>清单名称</th>
+							<th width="80">工程量</th>
+							<th width="60">单位</th>
+							<th width="90">不含税单价</th>
+							<th width="90">不含税金额</th>
+							<th width="70">税率(%)</th>
+							<th width="80">税金(元)</th>
+							<th width="90">含税单价</th>
+							<th width="90">含税金额</th>
+							<th>备注</th>
+						</tr>
+					</thead>
+					<tbody>
+						{volist name="contract_items" id="v" key="k"}
+						<tr>
+							<td style="text-align:center">{$k}</td>
+							<td>{$v.name}</td>
+							<td>{$v.quantity|floatval}</td>
+							<td>{$v.unit}</td>
+							<td>{$v.unit_price}</td>
+							<td>{$v.amount}</td>
+							<td>{$v.tax_rate|floatval}</td>
+							<td>{$v.tax_amount}</td>
+							<td>{$v.unit_price_tax}</td>
+							<td>{$v.amount_tax}</td>
+							<td>{$v.remark}</td>
+						</tr>
+						{/volist}
+					</tbody>
+				</table>
+			</td>
+		</tr>
+		{/notempty}
+		
+		{notempty name="contract_terms"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>合同条款</strong></td>
+		</tr>
+		<tr>
+			<td colspan="6" style="padding:0;">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<thead>
+						<tr>
+							<th width="50" style="text-align:center">序号</th>
+							<th width="240">条款名称（如结算条款、质保金条款这类）</th>
+							<th>条款内容</th>
+						</tr>
+					</thead>
+					<tbody>
+						{volist name="contract_terms" id="v" key="k"}
+						<tr>
+							<td style="text-align:center">{$k}</td>
+							<td>{$v.name}</td>
+							<td>{$v.content|nl2br}</td>
+						</tr>
+						{/volist}
+					</tbody>
+				</table>
+			</td>
+		</tr>
+		{/notempty}
+
+		{php}
+			$item_file_array = !empty($detail['item_file_ids']) ? \think\facade\Db::name('File')->where('id','in',$detail['item_file_ids'])->select()->toArray() : [];
+			$term_file_array = !empty($detail['term_file_ids']) ? \think\facade\Db::name('File')->where('id','in',$detail['term_file_ids'])->select()->toArray() : [];
+		{/php}
+		{notempty name="item_file_array"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>相关附件</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">明细附件</td>
+			<td colspan="5">
+				<div class="layui-row">
+					{volist name="item_file_array" id="vo"}
+					<div class="layui-col-md3">{:file_card($vo,'view')}</div>
+					{/volist}
+				</div>
+			</td>
+		</tr>
+		{/notempty}
+		{notempty name="term_file_array"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>相关附件</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">条款附件</td>
+			<td colspan="5">
+				<div class="layui-row">
+					{volist name="term_file_array" id="vo"}
+					<div class="layui-col-md3">{:file_card($vo,'view')}</div>
+					{/volist}
+				</div>
+			</td>
+		</tr>
+		{/notempty}
+		
 		{notempty name="$detail.remark"}
 		<tr>
 			<td colspan="6"><strong>备注信息</strong></td>
@@ -208,7 +313,7 @@
 			<td>{$detail.stop_name}</td>
 			<td class="layui-td-gray">中止时间</td>
 			<td>{$detail.stop_time|date='Y-m-d H:i:s'}</td>
-			<td colspan="2"><span class="layui-btn layui-btn-danger layui-btn-xs" data-event="stop" data-status="0">反中止合同</span></td>
+			<td colspan="2"><span class="red">已中止</span></td>
 		</tr>
 		<tr>
 			<td class="layui-td-gray">中止备注</td>
@@ -222,7 +327,7 @@
 			<td>{$detail.void_name}</td>
 			<td class="layui-td-gray">作废时间</td>
 			<td>{$detail.void_time|date='Y-m-d H:i:s'}</td>
-			<td colspan="2"><span class="layui-btn layui-btn-danger layui-btn-xs" data-event="void" data-status="0">反作废合同</span></td>
+			<td colspan="2"><span class="red">已作废</span></td>
 		</tr>
 		<tr>
 			<td class="layui-td-gray-2">作废备注</td>
@@ -272,7 +377,7 @@
 	var auth = {$auth};
 	var archive = {$detail.archive_time};
 	var moduleInit = ['tool','oaCheck','oaPicker','oaEdit','uploadPlus'];
-	let checking_btn='<span class="layui-btn layui-btn-warm" data-event="stop" data-status="1">中止合同</span><span class="layui-btn layui-btn-danger" data-event="void" data-status="1">作废合同</span>';
+	let checking_btn='';
 	function gouguInit() {
 		var tool = layui.tool,element = layui.element,oaCheck=layui.oaCheck,oaPicker=layui.oaPicker,uploadPlus=layui.uploadPlus;	
 		
@@ -394,54 +499,6 @@
 				layer.close(index);
 			});
 		})
-
-		//中止操作
-		$('body').on('click','[data-event="stop"]',function(){
-			let status = $(this).data('status');
-			if(status==1){
-				layer.prompt({
-					formType: 2,
-					title: '请输入中止的理由',
-					area: ['480px', '120px']
-				}, function(value, index, elem){
-					tool.post("/contract/api/contract_stop", {id: contract_id,stop_status:status,stop_remark:value}, eventCallback);
-					layer.close(index);
-				});
-			}
-			else{
-				layer.confirm('确定要反中止该合同?', {
-					icon: 3,
-					title: '提示'
-				}, function(index) {
-					tool.post("/contract/api/contract_stop", {id: contract_id,stop_status:status}, eventCallback);
-					layer.close(index);
-				});
-			}
-		})
-		
-		//作废操作
-		$('body').on('click','[data-event="void"]',function(){
-			let status = $(this).data('status');
-			if(status==1){
-				layer.prompt({
-					formType: 2,
-					title: '请输入作废的理由',
-					area: ['480px', '120px']
-				}, function(value, index, elem){
-					tool.post("/contract/api/contract_tovoid", {id: contract_id,void_status:status,void_remark:value}, eventCallback);
-					layer.close(index);
-				});
-			}
-			else{
-				layer.confirm('确定要反作废该合同?', {
-					icon: 3,
-					title: '提示'
-				}, function(index) {
-					tool.post("/contract/api/contract_tovoid", {id: contract_id,void_status:status}, eventCallback);
-					layer.close(index);
-				});
-			}
-		})		
 	}
 </script>
 {/block}

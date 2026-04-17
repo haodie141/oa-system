@@ -62,4 +62,13 @@ class Systematic
 	{
 		return Config::get($key);
 	}
+
+	/**
+	 * 模块操作日志处理
+	 */
+	public function moduleLog($uid, $type, $module, $data)
+	{
+		// 基础实现，避免方法不存在导致崩溃
+		return true;
+	}
 }

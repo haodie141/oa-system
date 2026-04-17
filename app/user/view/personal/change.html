@@ -73,8 +73,10 @@
 					}
 				 }
 				, { field: 'name', width: 80, title: '员工姓名', align: 'center'}
-				, { field: 'from_department', width: 150, title: '调出部门','style':'color:#FF5722'}
-				, { field: 'to_department', width: 150, title: '调入部门','style':'color:#1e9fff'}
+				, { field: 'from_company_name', width: 120, title: '调出公司', templet:function(d){return d.from_company_name||'<span style="color:#ccc">-</span>';}}
+				, { field: 'from_department', width: 130, title: '调出部门','style':'color:#FF5722'}
+				, { field: 'to_company_name', width: 120, title: '调入公司', templet:function(d){return d.to_company_name||'<span style="color:#ccc">-</span>';}}
+				, { field: 'to_department', width: 130, title: '调入部门','style':'color:#1e9fff'}
 				, { field: 'status', width: 80,title: '执行状态', align: 'center',
 					templet: function (d) {
 						if(d.status==1){

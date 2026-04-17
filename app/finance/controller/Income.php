@@ -63,6 +63,7 @@ class Income extends BaseController
             if (isset($param['enter_status']) && $param['enter_status']!='') {
                 $where[] = ['enter_status', '=', $param['enter_status']];
             }
+			$this->applyCompanyFilter($where);
 			$list = $this->model->datalist($param,$where,$whereOr);
             return table_assign(0, '', $list);
         } else {

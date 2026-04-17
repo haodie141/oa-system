@@ -1,0 +1,145 @@
+{extend name="../../base/view/common/base" /}
+{block name="style"}
+<style>
+.layui-tab-title .layui-this{background-color:#fff;}
+.layui-tab-card,.layui-card{box-shadow:0 0 0 0 rgb(0 0 0 / 10%); border-radius:0; border-top:none;}
+#checkBox .pb-2{display:none;}
+</style>
+{/block}
+<!-- 主体 -->
+{block name="body"}
+<div class="p-page">
+	<h3 class="pb-2">分包商详情</h3>
+	<table class="layui-table layui-table-form">
+		<colgroup><col style="width:110px"><col><col style="width:110px"><col></colgroup>
+		<tr>
+			<td class="layui-td-gray">企业编号</td>
+			<td>{$detail.code|default='-'}</td>
+			<td class="layui-td-gray">企业名称</td>
+			<td>{$detail.title}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">统一社会信用代码</td>
+			<td>{$detail.credit_code}</td>
+			<td class="layui-td-gray">法定代表人</td>
+			<td>{$detail.legal_person}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">纳税人身份</td>
+			<td>{$detail.taxpayer_type|default='-'}</td>
+			<td class="layui-td-gray">审批状态</td>
+			<td>{$detail.status_name}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">启用状态</td>
+			<td>{if $detail.check_status==2}{if $detail.status==1}<span class="green">启用</span>{else/}<span class="red">禁用</span>{/if}{else/}<span class="orange">正在审批</span>{/if}</td>
+			<td class="layui-td-gray">创建人</td>
+			<td>{$detail.admin_name|default='-'}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">创建时间</td>
+			<td>{$detail.create_time_str|default='-'}</td>
+			<td></td>
+			<td></td>
+		</tr>
+	</table>
+
+	<h3 class="pb-3 pt-4">证照信息</h3>
+	<div class="layui-row layui-col-space16" style="margin-bottom:16px;">
+		<div class="layui-col-md4">
+			<div class="layui-card border" style="margin-bottom:0;">
+				<div class="layui-card-header" style="height:36px;line-height:36px;">营业执照</div>
+				<div class="layui-card-body" style="padding:8px;min-height:60px;">
+					{notempty name="$detail.file_business_array"}
+					{volist name="$detail.file_business_array" id="vo"}
+					<div id="uploadFile{$vo.id}">{:file_card($vo,'view')}</div>
+					{/volist}
+					{else/}
+					<span class="gray">暂无</span>
+					{/notempty}
+				</div>
+			</div>
+		</div>
+		<div class="layui-col-md4">
+			<div class="layui-card border" style="margin-bottom:0;">
+				<div class="layui-card-header" style="height:36px;line-height:36px;">分包资质</div>
+				<div class="layui-card-body" style="padding:8px;min-height:60px;">
+					{notempty name="$detail.file_qualification_array"}
+					{volist name="$detail.file_qualification_array" id="vo"}
+					<div id="uploadFile{$vo.id}">{:file_card($vo,'view')}</div>
+					{/volist}
+					{else/}
+					<span class="gray">暂无</span>
+					{/notempty}
+				</div>
+			</div>
+		</div>
+		<div class="layui-col-md4">
+			<div class="layui-card border" style="margin-bottom:0;">
+				<div class="layui-card-header" style="height:36px;line-height:36px;">纳税人证明</div>
+				<div class="layui-card-body" style="padding:8px;min-height:60px;">
+					{notempty name="$detail.file_tax_array"}
+					{volist name="$detail.file_tax_array" id="vo"}
+					<div id="uploadFile{$vo.id}">{:file_card($vo,'view')}</div>
+					{/volist}
+					{else/}
+					<span class="gray">暂无</span>
+					{/notempty}
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<h3 class="pb-3 pt-4">银行信息</h3>
+	{notempty name="$detail.banks"}
+	<table class="layui-table">
+		<thead>
+			<tr>
+				<th>开户行</th>
+				<th>银行账号</th>
+				<th>账户名称</th>
+				<th>开户行地址</th>
+				<th>备注</th>
+			</tr>
+		</thead>
+		<tbody>
+			{volist name="$detail.banks" id="bank"}
+			<tr>
+				<td>{$bank.bank_name}</td>
+				<td>{$bank.bank_account}</td>
+				<td>{$bank.account_name}</td>
+				<td>{$bank.bank_address|default='-'}</td>
+				<td>{$bank.remark|default='-'}</td>
+			</tr>
+			{/volist}
+		</tbody>
+	</table>
+	{else/}
+	<div style="color:#aaa;padding:10px;">暂无银行信息</div>
+	{/notempty}
+
+	<div class="layui-tab layui-tab-card" style="margin:0; background-color:#fff;" lay-filter="subcontractor" id="subcontractorTab">
+		<ul class="layui-tab-title">
+			<li class="layui-this" data-load="true">审批信息</li>
+		</ul>
+		<div class="layui-tab-content" style="padding:0;">
+			<div class="layui-tab-item layui-show" style="padding-top:12px; background-color:#fff;">
+				<div id="checkBox" data-status="{$detail.check_status}" data-id="{$detail.id}" data-checkflowid="{$detail.check_flow_id}" class="px-3 pb-3"></div>
+			</div>
+		</div>
+	</div>
+</div>
+{/block}
+<!-- /主体 -->
+<!-- 脚本 -->
+{block name="script"}
+<script>
+	var moduleInit = ['tool','oaCheck'];
+	function gouguInit() {
+		var tool = layui.tool, oaCheck = layui.oaCheck;
+		oaCheck.init({
+			check_name:'subcontractor'
+		});
+	}
+</script>
+{/block}

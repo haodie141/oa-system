@@ -16,6 +16,7 @@ declare (strict_types = 1);
 namespace app\home\controller;
 
 use app\base\BaseController;
+use app\contract\controller\Contract as ContractController;
 use app\home\model\AdminLog;
 use app\user\validate\AdminCheck;
 use think\exception\ValidateException;
@@ -30,6 +31,12 @@ class Index extends BaseController
 		if($mobile){
 			return redirect('/qiye/index/index');
 		}
+		try {
+			ContractController::ensureOtherModuleNodes();
+		} catch (\Throwable $e) {
+			\think\facade\Log::error('Home Index ensureOtherModuleNodes error: ' . $e->getMessage());
+		}
+		clear_cache('menu' . $this->uid);
 		$admin = Db::name('Admin')->where('id',$this->uid)->find();
 		if (get_cache('menu' . $this->uid)) {
 			$list = get_cache('menu' . $this->uid);
@@ -61,39 +68,48 @@ class Index extends BaseController
 		$uid = $this->uid;
 		$dids = get_role_departments($uid);
         $total = [];
-		
-		$whereFinance= array();
-		$whereFinanceOr = array();
-		$whereFinance[] = ['delete_time', '=', 0];
-		$whereFinance[] = ['check_status', '=', 2];
-		$whereFinancerOr[] =['admin_id', '=', $uid];	
-		if(!empty($dids)){
-			$whereFinancerOr[] =['did', 'in', $dids];
-		}	
-		
+
+		// 当前公司ID（由 BaseController 设置；为 0 表示"全部"）
+		$companyId = (int) $this->company_id;
+
+		// 通过 admin_id 关联 oa_admin.company_id 进行公司过滤
+		$adminIdsOfCompany = [];
+		if ($companyId > 0) {
+			$adminIdsOfCompany = Db::name('Admin')->where('company_id', $companyId)->column('id');
+		}
+		$applyCompanyByAdmin = function ($query) use ($companyId, $adminIdsOfCompany) {
+			if ($companyId > 0) {
+				if (empty($adminIdsOfCompany)) {
+					$query->whereRaw('1=0');
+				} else {
+					$query->where('admin_id', 'in', $adminIdsOfCompany);
+				}
+			}
+			return $query;
+		};
+
+		// 报销总数：当前公司全部已审批通过的报销
+		$expenseQuery = Db::name('Expense')->where([['delete_time', '=', 0], ['check_status', '=', 2]]);
+		$applyCompanyByAdmin($expenseQuery);
         $total[] = array(
             'name' => '报销总数',
-            'num' => Db::name('Expense')->where($whereFinance)
-				->where(function ($query) use($whereFinancerOr) {
-						$query->whereOr($whereFinancerOr);
-					})
-				->count()
+            'num'  => $expenseQuery->count(),
         );
+
+		// 开票总数：当前公司全部已审批通过的发票
+		$invoiceQuery = Db::name('Invoice')->where([['delete_time', '=', 0], ['check_status', '=', 2]]);
+		$applyCompanyByAdmin($invoiceQuery);
         $total[] = array(
             'name' => '开票总数',
-            'num' => Db::name('Invoice')->where($whereFinance)
-				->where(function ($query) use($whereFinancerOr) {
-						$query->whereOr($whereFinancerOr);
-					})
-				->count()
+            'num'  => $invoiceQuery->count(),
         );
+
+		// 收票总数：当前公司全部已审批通过的收票
+		$ticketQuery = Db::name('Ticket')->where([['delete_time', '=', 0], ['check_status', '=', 2]]);
+		$applyCompanyByAdmin($ticketQuery);
         $total[] = array(
             'name' => '收票总数',
-            'num' => Db::name('Ticket')->where($whereFinance)
-				->where(function ($query) use($whereFinancerOr) {
-						$query->whereOr($whereFinancerOr);
-					})
-				->count()
+            'num'  => $ticketQuery->count(),
         );
 		
 		$whereHandle = [];
@@ -106,106 +122,113 @@ class Index extends BaseController
             'num' =>  Db::name('OfficialDocs')->where($whereHandle)->count(),
             'id' => 182,
             'url' => '/adm/official/datalist',
+            'rule' => 'adm/official/datalist',
         );
         $handle[] = array(
             'name' => '待审用章',
             'num' => Db::name('Seal')->where($whereHandle)->count(),
             'id' => 176,
             'url' => '/adm/seal/datalist',
+            'rule' => 'adm/seal/datalist',
         );
         $handle[] = array(
-            'name' => '待审销售合同',
+            'name' => '待审承包合同',
             'num' => Db::name('Contract')->where($whereHandle)->count(),
             'id' => 319,
             'url' => '/contract/contract/datalist',
+            'rule' => 'contract/contract/datalist',
         );
 		$handle[] = array(
             'name' => '待审采购合同',
             'num' => Db::name('Purchase')->where($whereHandle)->count(),
             'id' => 323,
             'url' => '/contract/purchase/datalist',
+            'rule' => 'contract/purchase/datalist',
         );
 		$handle[] = array(
             'name' => '待审报销',
             'num' => Db::name('Expense')->where($whereHandle)->count(),
             'id' => 218,
             'url' => '/finance/expense/datalist',
+            'rule' => 'finance/expense/datalist',
         );
 		$handle[] = array(
             'name' => '待审发票',
             'num' => Db::name('Invoice')->where($whereHandle)->where([['invoice_type','>',0]])->count(),
             'id' => 238,
             'url' => '/finance/invoice/datalist',
+            'rule' => 'finance/invoice/datalist',
         );
 		$handle[] = array(
             'name' => '待审收票',
             'num' => Db::name('ticket')->where($whereHandle)->where([['invoice_type','>',0]])->count(),
             'id' => 242,
             'url' => '/finance/ticket/datalist',
+            'rule' => 'finance/ticket/datalist',
         );
 		$handle[] = array(
             'name' => '待完成任务',
             'num' => Db::name('ProjectTask')->where([['director_uid', '=', $uid],['status', '<', 3],['delete_time', '=', 0]])->count(),
             'id' => 348,
             'url' => '/project/task/datalist',
+            'rule' => 'project/task/datalist',
         );
 				
-		$whereCustomer = array();
-		$whereCustomerOr = array();
-		$whereCustomer[] = ['delete_time', '=', 0];
-		$whereCustomerOr[] =['belong_uid', '=', $uid];	
-		if(!empty($dids)){
-			$whereCustomerOr[] =['belong_did', 'in', $dids];
-		}			
-		$whereCustomerOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-		
-		$customerCount = Db::name('Customer')->where($whereCustomer)
-		->where(function ($query) use($whereCustomerOr) {
-				$query->whereOr($whereCustomerOr);
-			})
-		->count();
+		// 客户总数：当前公司全部客户
+		$customerQuery = Db::name('Customer')->where('delete_time', 0);
+		$applyCompanyByAdmin($customerQuery);
+		$customerCount = $customerQuery->count();
 		$total[] = array(
 			'name' => '客户总数',
 			'num' => $customerCount,
 		);
-		
-		$whereContract = array();
-		$whereContractOr = array();		
-		$whereContract[] = ['delete_time', '=', 0];
-		$whereContractOr[] =['admin_id|prepared_uid|sign_uid|keeper_uid', '=', $uid];
-		$whereContractOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',share_ids)")];
-		$whereContractOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_uids)")];
-		$whereContractOr[] = ['', 'exp', Db::raw("FIND_IN_SET('{$uid}',check_history_uids)")];
-		if(!empty($dids)){
-			$whereContractOr[] =['did', 'in', $dids];
-		}
-		
-		$contractCount = Db::name('Contract')->where($whereContract)
-		->where(function ($query) use($whereContractOr) {
-				$query->whereOr($whereContractOr);
-			})
-		->count();
+
+		// 承包合同总数：当前公司全部承包合同
+		$contractQuery = Db::name('Contract')->where('delete_time', 0);
+		$applyCompanyByAdmin($contractQuery);
+		$contractCount = $contractQuery->count();
 		$total[] = array(
-			'name' => '销售合同',
+			'name' => '承包合同',
 			'num' => $contractCount,
 		);
-		
-		$purchaseCount = Db::name('Purchase')->where($whereContract)
-		->where(function ($query) use($whereContractOr) {
-				$query->whereOr($whereContractOr);
-			})
-		->count();
+
+		// 采购合同总数：当前公司全部采购合同
+		$purchaseQuery = Db::name('Purchase')->where('delete_time', 0);
+		$applyCompanyByAdmin($purchaseQuery);
+		$purchaseCount = $purchaseQuery->count();
 		$total[] = array(
 			'name' => '采购合同',
 			'num' => $purchaseCount,
 		);
-		
+
+		// 分包合同总数：当前公司全部分包合同
+		$subcontractQuery = Db::name('Subcontract')->where('delete_time', 0);
+		$applyCompanyByAdmin($subcontractQuery);
+		$subcontractCount = $subcontractQuery->count();
+		$total[] = array(
+			'name' => '分包合同',
+			'num' => $subcontractCount,
+		);
+
+		// 其他合同总数：当前公司全部其他合同
+		$otherContractQuery = Db::name('OtherContract')->where('delete_time', 0);
+		$applyCompanyByAdmin($otherContractQuery);
+		$otherContractCount = $otherContractQuery->count();
+		$total[] = array(
+			'name' => '其他合同',
+			'num' => $otherContractCount,
+		);
+
+		// 项目总数：当前公司全部项目（oa_project 自带 company_id）
+		$projectQuery = Db::name('Project')->where('delete_time', 0);
+		if ($companyId > 0) {
+			$projectQuery->where('company_id', $companyId);
+		}
+		$projectCount = $projectQuery->count();
+
+		// 个人项目（用于待完成任务等个人维度查询）
 		$project_ids = Db::name('ProjectUser')->where(['uid' => $uid, 'delete_time' => 0])->column('project_id');
-		$whereProject = [];
-		$whereProject[] = ['delete_time', '=', 0];
-		$whereProject[] = ['id', 'in', $project_ids];			
-		$projectCount = Db::name('Project')->where($whereProject)->count();
-		
+
 		$whereOr = array();
 		$map1 = [];
 		$map2 = [];
@@ -215,22 +238,12 @@ class Index extends BaseController
 		$map2[] = ['director_uid', '=', $uid];
 		$map3[] = ['', 'exp', Db::raw("FIND_IN_SET({$uid},assist_admin_ids)")];
 		$map4[] = ['project_id', 'in', $project_ids];
-		
-		$whereOr =[$map1,$map2,$map3];
-		$taskCount = Db::name('ProjectTask')
-			->where(function ($query) use ($whereOr) {
-				if (!empty($whereOr))
-					$query->whereOr($whereOr);
-				})
-			->where([['delete_time', '=', 0]])->count();
-		
+
+		$whereOr = [$map1, $map2, $map3];
+
 		$total[] = array(
 			'name' => '项目总数',
 			'num' => $projectCount,
-		);
-		$total[] = array(
-			'name' => '任务总数',
-			'num' => $taskCount,
 		);
 		
 		$todue=[];
@@ -251,13 +264,14 @@ class Index extends BaseController
 		}
 		
         $todue[] = array(
-            'name' => '快到期的销售合同',
+            'name' => '快到期的承包合同',
             'num' =>  Db::name('Contract')->where($mapContract)
 						->where(function ($query) use($mapContractOr) {
 							$query->whereOr($mapContractOr);
 						})->count(),
             'id' => 319,
             'url' => '/contract/contract/datalist',
+            'rule' => 'contract/contract/datalist',
         );
         $todue[] = array(
             'name' => '快到期的采购合同',
@@ -267,18 +281,29 @@ class Index extends BaseController
 						})->count(),
             'id' => 323,
             'url' => '/contract/purchase/datalist',
+            'rule' => 'contract/purchase/datalist',
         );
 		$delay_day_b = valueAuth('project_admin','conf_10');
 		if(empty($delay_day_b)){
 			$delay_day_b = 3;
 		}
 		$delay_day_b_time = time()+$delay_day_b*60*60*24;
+
+		// 快到期的项目：当前公司下未完成且临近截止的项目
+		$dueProjectQuery = Db::name('Project')
+			->where([['delete_time', '=', 0], ['status', '<', 3], ['end_time', '<', $delay_day_b_time]]);
+		if ($companyId > 0) {
+			$dueProjectQuery->where('company_id', $companyId);
+		}
 		$todue[] = array(
             'name' => '快到期的项目',
-            'num' =>  Db::name('Project')->where($whereProject)->where([['status','<',3],['end_time','<',$delay_day_b_time]])->count(),
+            'num' =>  $dueProjectQuery->count(),
             'id' => 343,
             'url' => '/project/index/datalist',
+            'rule' => 'project/index/datalist',
         );
+
+		// 快到期的任务：仍按个人维度（创建人/负责人/协助）
         $todue[] = array(
             'name' => '快到期的任务',
             'num' =>  Db::name('ProjectTask')
@@ -289,7 +314,21 @@ class Index extends BaseController
 			->where([['delete_time', '=', 0],['status','<',3],['end_time','<',$delay_day_b_time]])->count(),
             'id' => 348,
             'url' => '/project/task/datalist',
+            'rule' => 'project/task/datalist',
         );
+
+		// 按用户权限过滤待办事项与紧急事项：未授权的模块不展示
+		$filterByRule = function (array $items): array {
+			$result = [];
+			foreach ($items as $item) {
+				if (empty($item['rule']) || $this->hasRule($item['rule'])) {
+					$result[] = $item;
+				}
+			}
+			return $result;
+		};
+		$handle = $filterByRule($handle);
+		$todue  = $filterByRule($todue);
 		
 		$position_id = Db::name('Admin')->where('id',$uid)->value('position_id');
 		$adminGroup = Db::name('PositionGroup')->where(['pid' => $position_id])->column('group_id');

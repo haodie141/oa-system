@@ -51,6 +51,13 @@
 			<td><input type="text" name="contact_mobile" value="{$detail.contact_mobile}" autocomplete="off" placeholder="请输入供应商联系电话" class="layui-input"></td>
 		</tr>
 		<tr>
+			<td class="layui-td-gray">关联项目</td>
+			<td colspan="5">
+				<input type="text" class="layui-input picker-oa" data-types="project" name="project_name" placeholder="请选择需要关联的项目（可选）" readonly value="{$detail.project_name|default=''}">
+				<input type="hidden" class="layui-input" name="project_id" value="{$detail.project_id|default=0}">
+			</td>
+		</tr>
+		<tr>
 			<td class="layui-td-gray">合同金额<font>*</font></td>
 			<td>
 				{eq name="$detail.types" value="1"}

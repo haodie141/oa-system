@@ -21,12 +21,23 @@
 			</td>
 		</tr>
 		<tr>
+			<td class="layui-td-gray">所属公司</td>
+			<td>
+				<select name="company_id">
+					<option value="0">— 未分配 —</option>
+					{volist name="enterprise_list" id="ev"}
+					<option value="{$ev.id}">{$ev.title}</option>
+					{/volist}
+				</select>
+			</td>
 			<td class="layui-td-gray">排序<font>*</font></td>
 			<td>
 				<input type="text" name="sort" lay-verify="required|number" value="0" autocomplete="off" placeholder="请输入排序" lay-reqText="请输入排序" class="layui-input">
 			</td>
+		</tr>
+		<tr>
 			<td class="layui-td-gray-2">部门联系电话</td>
-			<td>
+			<td colspan="3">
 				<input type="text" name="phone" placeholder="请输入部门联系电话，可空" autocomplete="off" class="layui-input">
 			</td>
 		</tr>
@@ -44,6 +55,17 @@
 					<option value="0">作为顶级部门</option>
 					{volist name="department" id="v"}
 					<option value="{$v.id}" {eq name="$detail.pid" value="$v.id"} selected{/eq}>{$v.title}</option>
+					{/volist}
+				</select>
+			</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">所属公司</td>
+			<td>
+				<select name="company_id">
+					<option value="0">— 未分配 —</option>
+					{volist name="enterprise_list" id="ev"}
+					<option value="{$ev.id}" {eq name="$detail.company_id" value="$ev.id"}selected{/eq}>{$ev.title}</option>
 					{/volist}
 				</select>
 			</td>

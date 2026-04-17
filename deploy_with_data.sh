@@ -131,13 +131,8 @@ echo "  -> 创建必要目录并设置权限（容器启动前）..."
 mkdir -p runtime/log runtime/cache runtime/temp config public/storage public/backup
 chmod -R 777 runtime config public/storage public/backup
 
-if docker container inspect gouguoa_app >/dev/null 2>&1; then
-    echo "  -> 镜像已存在，直接启动（跳过构建）..."
-    docker compose up -d
-else
-    echo "  -> 首次部署，构建镜像（约需3-5分钟）..."
-    docker compose up -d --build
-fi
+echo "  -> 构建/重建镜像并启动（约需3-5分钟）..."
+docker compose up -d --build
 
 echo "  -> 等待 MySQL 就绪（最多90秒）..."
 TRIES=0
@@ -156,11 +151,44 @@ echo "  -> 安装 PHP 依赖（composer install）..."
 docker compose exec -T app composer install --no-dev --optimize-autoloader --no-interaction 2>&1 | tail -5
 
 echo "  -> 导入数据库（约需1-5分钟）..."
-docker exec -i gouguoa_db mysql -u root -p"${DB_ROOT_PASS}" "${DB_NAME}" < /tmp/gouguoa_backup.sql
-echo "  -> 数据库导入完成 ✅"
+# 先把 dump 复制进 DB 容器，再在容器内本地重定向导入
+# 原因：ssh heredoc 里 "docker exec -i ... < file" 的 stdin 重定向偶发不稳定，导致 dump 静默截断
+docker cp /tmp/gouguoa_backup.sql gouguoa_db:/tmp/backup.sql
+if ! docker exec gouguoa_db bash -c "mysql -uroot -p'${DB_ROOT_PASS}' --show-warnings '${DB_NAME}' < /tmp/backup.sql" > /tmp/import.log 2>&1; then
+    echo "  ❌ 数据库导入失败！最后 20 行日志："
+    tail -20 /tmp/import.log
+    exit 1
+fi
+docker exec gouguoa_db rm -f /tmp/backup.sql
+# 导入后校验关键表数量（粗检），防止 dump 在中途静默截断
+TABLE_COUNT=\$(docker exec gouguoa_db mysql -uroot -p"${DB_ROOT_PASS}" -Nse "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='${DB_NAME}';" 2>/dev/null)
+echo "  -> 远程库表数量: \${TABLE_COUNT}"
+if [ "\${TABLE_COUNT:-0}" -lt 120 ]; then
+    echo "  ⚠️ 表数量异常（\${TABLE_COUNT} < 120），导入可能不完整，请核查！"
+    echo "     诊断命令: docker exec gouguoa_db mysql -uroot -p${DB_ROOT_PASS} ${DB_NAME} -e 'SHOW TABLES;'"
+    exit 1
+fi
+echo "  -> 数据库导入完成 ✅ (共 \${TABLE_COUNT} 张表)"
+
+echo "  -> 清理 ThinkPHP runtime 缓存（权限/菜单/模板缓存）..."
+docker compose exec -T app bash -c "find /var/www/html/runtime -name '*.php' -path '*/cache/*' -delete 2>/dev/null; rm -rf /var/www/html/runtime/cache /var/www/html/runtime/temp 2>/dev/null; mkdir -p /var/www/html/runtime/cache /var/www/html/runtime/temp; chmod -R 777 /var/www/html/runtime/cache /var/www/html/runtime/temp"
+echo "  -> 缓存清理完成 ✅"
 
 echo "  -> 重启应用容器（清除 PHP Opcache）..."
 docker compose restart app
+
+echo "  -> 重启 Nginx 以刷新上游 DNS 缓存（避免 502）..."
+docker compose restart nginx
+
+echo "  -> 健康检查：访问首页获取 HTTP 状态码..."
+sleep 3
+HTTP_CODE=\$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:${SERVER_PORT}/ || echo 000)
+echo "     HTTP \${HTTP_CODE}"
+if [ "\${HTTP_CODE}" = "502" ] || [ "\${HTTP_CODE}" = "000" ]; then
+    echo "     ⚠️ 健康检查失败，请用 docker compose logs app/nginx 排查"
+else
+    echo "     ✅ Web 服务已响应"
+fi
 
 echo "  -> 清理临时文件..."
 rm -f /tmp/gouguoa_backup.sql

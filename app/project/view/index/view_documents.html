@@ -1,0 +1,180 @@
+<!-- 财务汇总卡片 -->
+<div class="layui-row layui-col-space16" style="margin-bottom:16px;">
+	<div class="layui-col-xs6 layui-col-md3">
+		<div class="layui-card border" style="margin-bottom:0;">
+			<div class="layui-card-header" style="height:40px;line-height:40px;padding:0 15px;">
+				<span class="layui-badge layui-bg-blue" style="padding:2px 8px;">合同总额</span>
+			</div>
+			<div class="layui-card-body" style="padding:12px 15px;">
+				<div style="font-size:24px;font-weight:bold;color:#1E9FFF;">¥{$finance.contract_total|default='0.00'}</div>
+				<div style="font-size:12px;color:#999;margin-top:4px;">承包合同 ¥{$finance.cb_total|default='0.00'} + 分包合同 ¥{$finance.fb_total|default='0.00'} + 采购合同 ¥{$finance.cg_total|default='0.00'} + 其他合同 ¥{$finance.oc_total|default='0.00'}</div>
+			</div>
+		</div>
+	</div>
+	<div class="layui-col-xs6 layui-col-md3">
+		<div class="layui-card border" style="margin-bottom:0;">
+			<div class="layui-card-header" style="height:40px;line-height:40px;padding:0 15px;">
+				<span class="layui-badge layui-bg-orange" style="padding:2px 8px;">支出总额</span>
+			</div>
+			<div class="layui-card-body" style="padding:12px 15px;">
+				<div style="font-size:24px;font-weight:bold;color:#FF5722;">¥{$finance.expense_total|default='0.00'}</div>
+				<div style="font-size:12px;color:#999;margin-top:4px;">分包合同 ¥{$finance.fb_total|default='0.00'} + 采购合同 ¥{$finance.cg_total|default='0.00'} + 其他合同 ¥{$finance.oc_total|default='0.00'} + 报销 ¥{$finance.reimburse_total|default='0.00'}</div>
+			</div>
+		</div>
+	</div>
+	<div class="layui-col-xs6 layui-col-md3">
+		<div class="layui-card border" style="margin-bottom:0;">
+			<div class="layui-card-header" style="height:40px;line-height:40px;padding:0 15px;">
+				<span class="layui-badge layui-bg-green" style="padding:2px 8px;">开票总额</span>
+			</div>
+			<div class="layui-card-body" style="padding:12px 15px;">
+				<div style="font-size:24px;font-weight:bold;color:#5FB878;">¥{$finance.invoice_total|default='0.00'}</div>
+				<div style="font-size:12px;color:#999;margin-top:4px;">已开票 ¥{$finance.invoice_opened|default='0.00'} / 未开票 ¥{$finance.invoice_unopened|default='0.00'}</div>
+			</div>
+		</div>
+	</div>
+	<div class="layui-col-xs6 layui-col-md3">
+		<div class="layui-card border" style="margin-bottom:0;">
+			<div class="layui-card-header" style="height:40px;line-height:40px;padding:0 15px;">
+				<span class="layui-badge" style="padding:2px 8px;background:{$finance.profit >= 0 ? '#2C7EF8' : '#FF5722'};">项目盈利</span>
+			</div>
+			<div class="layui-card-body" style="padding:12px 15px;">
+				<div style="font-size:24px;font-weight:bold;color:{$finance.profit >= 0 ? '#2C7EF8' : '#FF5722'};">¥{$finance.profit|default='0.00'}</div>
+				<div style="font-size:12px;color:#999;margin-top:4px;">承包合同 - 分包 - 采购 - 报销</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- 承包合同 -->
+{notempty name="$contracts"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge layui-bg-blue" style="padding:2px 8px;">承包合同</span>
+		<span class="gray" style="margin-left:8px;">共 {$contracts|count} 条，合计 ¥{$finance.cb_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>合同名称</th><th>合同金额</th><th>审批状态</th><th>操作</th></tr></thead>
+			<tbody>
+			{volist name="$contracts" id="vo"}
+			<tr><td>{$vo.code}</td><td>{$vo.name}</td><td style="color:#1E9FFF;font-weight:bold;">¥{$vo.cost}</td><td>{$vo.check_status_name}</td>
+				<td><a class="layui-btn layui-btn-xs layui-btn-normal side-a" data-href="/contract/contract/view?id={$vo.id}">详情</a></td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 分包合同 -->
+{notempty name="$subcontracts"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge layui-bg-orange" style="padding:2px 8px;">分包合同</span>
+		<span class="gray" style="margin-left:8px;">共 {$subcontracts|count} 条，合计 ¥{$finance.fb_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>合同名称</th><th>合同金额</th><th>审批状态</th><th>操作</th></tr></thead>
+			<tbody>
+			{volist name="$subcontracts" id="vo"}
+			<tr><td>{$vo.code}</td><td>{$vo.name}</td><td style="color:#FF5722;font-weight:bold;">¥{$vo.cost}</td><td>{$vo.check_status_name}</td>
+				<td><a class="layui-btn layui-btn-xs layui-btn-normal side-a" data-href="/contract/subcontract/view?id={$vo.id}">详情</a></td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 采购合同 -->
+{notempty name="$purchases"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge layui-bg-green" style="padding:2px 8px;">采购合同</span>
+		<span class="gray" style="margin-left:8px;">共 {$purchases|count} 条，合计 ¥{$finance.cg_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>合同名称</th><th>合同金额</th><th>审批状态</th><th>操作</th></tr></thead>
+			<tbody>
+			{volist name="$purchases" id="vo"}
+			<tr><td>{$vo.code}</td><td>{$vo.name}</td><td style="color:#FF5722;font-weight:bold;">¥{$vo.cost}</td><td>{$vo.check_status_name}</td>
+				<td><a class="layui-btn layui-btn-xs layui-btn-normal side-a" data-href="/contract/purchase/view?id={$vo.id}">详情</a></td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 其他合同 -->
+{notempty name="$others"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge" style="padding:2px 8px;background-color:#8E44AD;">其他合同</span>
+		<span class="gray" style="margin-left:8px;">共 {$others|count} 条，合计 ¥{$finance.oc_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>合同名称</th><th>合同金额</th><th>审批状态</th><th>操作</th></tr></thead>
+			<tbody>
+			{volist name="$others" id="vo"}
+			<tr><td>{$vo.code}</td><td>{$vo.name}</td><td style="color:#FF5722;font-weight:bold;">¥{$vo.cost}</td><td>{$vo.check_status_name}</td>
+				<td><a class="layui-btn layui-btn-xs layui-btn-normal side-a" data-href="/contract/other/view?id={$vo.id}">详情</a></td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 报销单 -->
+{notempty name="$expenses"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge layui-bg-gray" style="padding:2px 8px;">报销单</span>
+		<span class="gray" style="margin-left:8px;">共 {$expenses|count} 条，合计 ¥{$finance.reimburse_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>申请人</th><th>报销金额</th><th>审批状态</th></tr></thead>
+			<tbody>
+			{volist name="$expenses" id="vo"}
+			<tr><td>{$vo.code}</td><td>{$vo.admin_name}</td><td style="color:#FF5722;font-weight:bold;">¥{$vo.cost}</td><td>{$vo.check_status_name}</td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 发票 -->
+{notempty name="$invoices"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-header" style="height:40px;line-height:40px;">
+		<span class="layui-badge" style="padding:2px 8px;background:#393d49;">发票</span>
+		<span class="gray" style="margin-left:8px;">共 {$invoices|count} 条，合计 ¥{$finance.invoice_total|default='0.00'}</span>
+	</div>
+	<div class="layui-card-body" style="padding:0;">
+		<table class="layui-table" style="margin:0;">
+			<thead><tr><th>编号</th><th>发票金额</th><th>开票状态</th></tr></thead>
+			<tbody>
+			{volist name="$invoices" id="vo"}
+			<tr><td>{$vo.code}</td><td style="color:#5FB878;font-weight:bold;">¥{$vo.amount}</td><td>{eq name="$vo.open_status" value="1"}<span class="green">已开票</span>{else/}<span class="gray">未开票</span>{/eq}</td></tr>
+			{/volist}
+			</tbody>
+		</table>
+	</div>
+</div>
+{/notempty}
+
+<!-- 空状态 -->
+{empty name="$contracts"}{empty name="$subcontracts"}{empty name="$purchases"}{empty name="$expenses"}{empty name="$invoices"}
+<div class="layui-card border" style="margin-bottom:12px;">
+	<div class="layui-card-body">
+		<div class="layui-data-none">暂无关联单据</div>
+	</div>
+</div>
+{/empty}{/empty}{/empty}{/empty}{/empty}

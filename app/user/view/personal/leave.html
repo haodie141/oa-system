@@ -77,6 +77,7 @@
 					}
 				 }
 				, { field: 'name', width: 80, title: '离职员工', align: 'center','style':'color:#FF5722'}
+				, { field: 'company_name', width: 120, title: '所属公司', templet:function(d){return d.company_name&&d.company_name!='-'?d.company_name:'<span style="color:#ccc">-</span>';}}
 				, { field: 'position', width: 100, title: '职位', align: 'center'}
 				, { field: 'department', width: 120, title: '所在部门', align: 'center'}
 				, { field: 'lead_admin_name', width: 80, title: '上级领导', align: 'center'}

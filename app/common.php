@@ -31,9 +31,13 @@ function get_cache($key)
 }
 
 //清空缓存
-function clear_cache($key)
+function clear_cache($key = '')
 {
-    Cache::clear($key);
+    if (empty($key)) {
+        \think\facade\Cache::clear();
+    } else {
+        \think\facade\Cache::delete($key);
+    }
 }
 
 //读取文件配置
@@ -456,6 +460,31 @@ function get_department_top($did=0,$uid=0)
     return $top_id;
 }
 
+//格式化部门及所属公司展示
+function format_department_company_name($did = 0, $departmentTitle = '')
+{
+	$did = (int)$did;
+	if ($did <= 0) {
+		return $departmentTitle;
+	}
+	$department = Db::name('Department')->where('id', $did)->find();
+	if (empty($department)) {
+		return $departmentTitle;
+	}
+	$title = $departmentTitle ?: ($department['title'] ?? '');
+	$companyTitle = '';
+	$companyId = (int)($department['company_id'] ?? 0);
+	if ($companyId > 0) {
+		$companyTitle = (string)Db::name('Enterprise')->where('id', $companyId)->value('title');
+	}
+	if ($companyTitle === '') {
+		return $title;
+	}
+	if ($title === '') {
+		return $companyTitle;
+	}
+	return $title . '（' . $companyTitle . '）';
+}
 
 //获取某负责人所负责的部门的数据集(ids)
 function get_leader_departments($uid = 0)
@@ -737,6 +766,31 @@ function set_password($pwd, $salt)
 function get_codeno($prefix=1){
     $no = $prefix . date('YmdHis') . rand(1,9);
     return $no;
+}
+
+/**
+ * 生成业务序列编号，格式：prefix-YYMMDD-seq(3位)
+ * 例如：xm-251001-001 / cb-251001-002
+ * @param string $prefix  前缀，如 xm / cb / fb / cg
+ * @param string $table   数据库表名（不含 oa_ 前缀），用于查当天最大序号
+ * @param string $field   存储编号的字段名，默认 code
+ * @param int $length 流水号位数，默认 3 位
+ * @return string
+ */
+function gen_serial_code(string $prefix, string $table, string $field = 'code', int $length = 3): string {
+    $prefix = strtoupper($prefix); // 统一大写前缀
+    $date  = date('Ymd');   // 例：20261001
+    $like  = $prefix . '-' . $date . '-%';
+    $last  = \think\facade\Db::name($table)
+                ->where($field, 'like', $like)
+                ->order($field, 'desc')
+                ->value($field);
+    if ($last) {
+        $seq = (int) substr($last, -$length) + 1;
+    } else {
+        $seq = 1;
+    }
+    return $prefix . '-' . $date . '-' . str_pad($seq, $length, '0', STR_PAD_LEFT);
 }
 
 /**

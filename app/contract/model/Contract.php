@@ -39,11 +39,17 @@ class Contract extends Model
 			->order($order)
 			->paginate(['list_rows'=> $rows])
 			->each(function ($item, $key){
+				$project = [];
+				if($item->project_id > 0){
+					$project = Db::name('Project')->field('id,name')->where([['id','=',$item->project_id],['delete_time','=',0]])->find() ?: [];
+				}
+				$item->project_name = !empty($project) ? $project['name'] : '';
 				$types_title=contract_types_name($item->types);
 				$item->types_name = $types_title['title'];
 				$item->status_name = check_status_name($item->check_status);
 				$item->cate_title = Db::name('ContractCate')->where(['id' => $item->cate_id])->value('title');
 				$item->sign_name = Db::name('Admin')->where(['id' => $item->sign_uid])->value('name');
+				$item->department_company_name = format_department_company_name((int)$item->did);
 				$item->sign_time = date('Y-m-d', $item->sign_time);
 				$item->interval_time = date('Y-m-d', $item->start_time) . ' 至 ' . date('Y-m-d', $item->end_time);
                 $item->delay = count_days(date("Y-m-d"),date('Y-m-d', $item->end_time));
@@ -77,6 +83,8 @@ class Contract extends Model
 					$item->void_name='-';
 					$item->void_time='-';
 				}
+				$item->subject_title = $item->subject_id > 0 ? Db::name('Enterprise')->where(['id' => $item->subject_id])->value('title') : '-';
+				$item->prepared_name = $item->prepared_uid > 0 ? Db::name('Admin')->where(['id' => $item->prepared_uid])->value('name') : '-';
 			});
 			return $list;
         } catch(\Exception $e) {
@@ -132,10 +140,11 @@ class Contract extends Model
 		$types_title=contract_types_name($info['types']);
 		$info['types_name'] = $types_title['title'];
 		$info['create_time'] = to_date($info['create_time']);
-		$info['sign_time'] = date('Y-m-d', $info['sign_time']);
-		$info['start_time'] = date('Y-m-d', $info['start_time']);
-		$info['end_time'] = date('Y-m-d', $info['end_time']);
+		$info['sign_time'] = !empty($info['sign_time']) && $info['sign_time'] > 0 ? date('Y-m-d', $info['sign_time']) : '';
+		$info['start_time'] = !empty($info['start_time']) && $info['start_time'] > 0 ? date('Y-m-d', $info['start_time']) : '';
+		$info['end_time'] = !empty($info['end_time']) && $info['end_time'] > 0 ? date('Y-m-d', $info['end_time']) : '';
 		$info['sign_department'] = Db::name('Department')->where(['id' => $info['did']])->value('title');
+		$info['department_company_name'] = format_department_company_name((int)$info['did'], (string)$info['sign_department']);
 		$info['sign_name'] = Db::name('Admin')->where(['id' => $info['sign_uid']])->value('name');
 		$info['admin_name'] = Db::name('Admin')->where(['id' => $info['admin_id']])->value('name');
 		if($info['chance_id']>0){
@@ -143,6 +152,19 @@ class Contract extends Model
 		}
 		else{
 			$info['chance']='';
+		}
+		if($info['project_id'] > 0){
+			$project = Db::name('Project')->field('id,name')->where([['id','=',$info['project_id']],['delete_time','=',0]])->find();
+			if($project){
+				$info['project_name'] = $project['name'];
+			}
+			else{
+				$info['project_id'] = 0;
+				$info['project_name'] = '';
+			}
+		}
+		else{
+			$info['project_name'] = '';
 		}
 		if($info['prepared_uid']>0){
 			$info['prepared_name'] = Db::name('Admin')->where(['id' => $info['prepared_uid']])->value('name');
@@ -184,7 +206,16 @@ class Contract extends Model
 		if($type==0){
 			//逻辑删除
 			try {
-				$param['delete_time'] = time();
+				$info = self::where('id', $id)->find();
+				if (empty($info)) {
+					return to_assign(1, '记录不存在');
+				}
+				if (!in_array((int)$info['check_status'], [0, 4], true)) {
+					return to_assign(1, '仅未提交审批或已撤回的合同允许删除');
+				}
+				if ((int)$info['archive_time'] > 0 || (int)$info['stop_time'] > 0 || (int)$info['void_time'] > 0) {
+					return to_assign(1, '归档、中止或作废状态的合同不允许删除');
+				}
 				self::where('id', $id)->update(['delete_time'=>time()]);
 				add_log('delete', $id);
 			} catch(\Exception $e) {

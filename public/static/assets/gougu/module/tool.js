@@ -517,6 +517,23 @@ layui.define(function (exports) {
 				range: range,
 				min: min,
 				max: max,
+				ready: function(){
+					setTimeout(function(){
+						let panel = $('.layui-laydate:visible').last();
+						panel.off('dblclick.autoConfirm').on('dblclick.autoConfirm', '.layui-laydate-content td', function(){
+							if($(this).hasClass('laydate-disabled')){
+								return;
+							}
+							$(this).trigger('click');
+							setTimeout(function(){
+								let confirmBtn = panel.find('.laydate-btns-confirm,[lay-type="confirm"]');
+								if(confirmBtn.length){
+									confirmBtn.last().trigger('click');
+								}
+							}, 30);
+						});
+					}, 30);
+				},
 				fullPanel: true
 			});
 		}else{
@@ -528,6 +545,23 @@ layui.define(function (exports) {
 				min: min,
 				max: max,
 				format:format,
+				ready: function(){
+					setTimeout(function(){
+						let panel = $('.layui-laydate:visible').last();
+						panel.off('dblclick.autoConfirm').on('dblclick.autoConfirm', '.layui-laydate-content td', function(){
+							if($(this).hasClass('laydate-disabled')){
+								return;
+							}
+							$(this).trigger('click');
+							setTimeout(function(){
+								let confirmBtn = panel.find('.laydate-btns-confirm,[lay-type="confirm"]');
+								if(confirmBtn.length){
+									confirmBtn.last().trigger('click');
+								}
+							}, 30);
+						});
+					}, 30);
+				},
 				fullPanel: true
 			});
 		}

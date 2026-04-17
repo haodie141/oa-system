@@ -1,0 +1,548 @@
+{extend name="../../base/view/common/base" /}
+{block name="style"}
+<style>
+.wizard-steps{display:flex;align-items:center;padding:20px 40px;background:#fff;border-bottom:1px solid #e8e8e8;margin-bottom:0;}
+.wizard-step{display:flex;align-items:center;flex:1;position:relative;}
+.wizard-step:not(:last-child)::after{content:'';flex:1;height:2px;background:#ddd;margin:0 10px;}
+.wizard-step.active::after{background:#1E9FFF;}
+.wizard-step.done::after{background:#5FB878;}
+.step-circle{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;flex-shrink:0;border:2px solid #ddd;color:#999;background:#fff;}
+.wizard-step.active .step-circle{border-color:#1E9FFF;color:#1E9FFF;}
+.wizard-step.done .step-circle{border-color:#5FB878;background:#5FB878;color:#fff;}
+.step-label{margin-left:8px;font-size:14px;color:#999;white-space:nowrap;}
+.wizard-step.active .step-label{color:#1E9FFF;font-weight:bold;}
+.wizard-step.done .step-label{color:#5FB878;}
+.wizard-panel{display:none;padding:16px 20px;}
+.wizard-panel.active{display:block;}
+.section-title{font-size:15px;font-weight:bold;padding:8px 0 12px;border-bottom:1px solid #eee;margin-bottom:12px;}
+.wizard-actions{padding:10px 20px;border-top:1px solid #eee;background:#fafafa;}
+.layui-table-form td.layui-td-gray{background:#f5f5f5;font-weight:bold;white-space:nowrap;}
+.required-mark{color:red;margin-left:2px;}
+</style>
+{/block}
+{block name="body"}
+<div style="padding-bottom:60px;">
+  <!-- 操作栏 -->
+  <div id="wizardActions" class="wizard-actions" style="position:sticky;top:0;z-index:100;">
+    <button class="layui-btn layui-btn-sm" id="btnSave">保存</button>
+    <button class="layui-btn layui-btn-sm layui-btn-normal" id="btnPrev" style="display:none;">上一步</button>
+    <button class="layui-btn layui-btn-sm layui-btn-normal" id="btnNext">下一步</button>
+    <button class="layui-btn layui-btn-sm" id="btnAttach" style="display:none;"><i class="layui-icon"></i> 附件管理</button>
+  </div>
+
+  <!-- 步骤条 -->
+  <div class="wizard-steps" id="wizardSteps">
+    <div class="wizard-step active" data-step="1">
+      <div class="step-circle">1</div>
+      <span class="step-label">基本信息</span>
+    </div>
+    <div style="flex:1;height:2px;background:#ddd;margin:0 8px;" id="line12"></div>
+    <div class="wizard-step" data-step="2">
+      <div class="step-circle">2</div>
+      <span class="step-label">明细信息</span>
+    </div>
+    <div style="flex:1;height:2px;background:#ddd;margin:0 8px;" id="line23"></div>
+    <div class="wizard-step" data-step="3">
+      <div class="step-circle">3</div>
+      <span class="step-label">合同条款</span>
+    </div>
+  </div>
+
+  <!-- ===== Step 1: 基本信息 ===== -->
+  <div class="wizard-panel active" id="panel1">
+    <div class="section-title">基本信息</div>
+    <form class="layui-form" id="formStep1" lay-filter="formStep1">
+      <input type="hidden" name="scene" value="add">
+      <input type="hidden" name="id" value="{$detail.id|default=0}">
+      <input type="hidden" name="types" value="1">
+      <input type="hidden" name="contract_class" value="{$contract_class|default=0}">
+      <table class="layui-table layui-table-form" style="table-layout:fixed;width:100%;">
+        <colgroup><col style="width:110px"><col><col style="width:110px"><col><col style="width:110px"><col></colgroup>
+        <tr>
+          <td class="layui-td-gray">创建组织</td>
+          <td>{$org_name|default=''}</td>
+          <td class="layui-td-gray">单据编号</td>
+          <td><input type="text" class="layui-input" name="serial_no" value="{$detail.serial_no|default=$serial_no}" readonly></td>
+          <td class="layui-td-gray">合同编号<span class="required-mark">*</span></td>
+          <td><input type="text" class="layui-input" name="code" value="{$detail.code|default=$codeno}" lay-verify="required" placeholder="请输入合同编号"></td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">合同名称<span class="required-mark">*</span></td>
+          <td colspan="3"><input type="text" class="layui-input" name="name" value="{$detail.name|default=''}" lay-verify="required" placeholder="请输入合同名称"></td>
+          <td class="layui-td-gray">签约主体（乙方）<span class="required-mark">*</span></td>
+          <td>
+            <select name="subject_id" lay-verify="required">
+              <option value="">请选择签约主体</option>
+              {volist name=":get_base_data('Enterprise')" id="v"}
+              <option value="{$v.id}" {:($v['id']==($detail['subject_id']??0)?'selected':'')}>{$v.title}</option>
+              {/volist}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">工程名称</td>
+          <td colspan="2">
+            <input type="text" class="layui-input picker-oa" data-types="project" name="project_name" placeholder="请选择关联项目" readonly value="{$detail.project_name|default=''}">
+            <input type="hidden" name="project_id" value="{$detail.project_id|default=0}">
+          </td>
+          <td class="layui-td-gray">甲方<span class="required-mark">*</span></td>
+          <td colspan="2">
+            <input type="text" class="layui-input" name="customer" value="{$detail.customer|default=''}" lay-verify="required" placeholder="请输入甲方名称">
+            <input type="hidden" name="customer_id" value="{$detail.customer_id|default=0}">
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">签订状态</td>
+          <td>
+            <input type="radio" name="sign_status" value="1" title="已签订" {:(($detail['sign_status']??1)==1?'checked':'')} lay-filter="sign_status">
+            <input type="radio" name="sign_status" value="0" title="未签订" {:(($detail['sign_status']??1)==0?'checked':'')} lay-filter="sign_status">
+          </td>
+          <td class="layui-td-gray">签订日期</td>
+          <td><input type="text" class="layui-input tool-time" name="sign_time" value="{$detail.sign_time|default=''}" placeholder="请选择签订日期" readonly></td>
+          <td class="layui-td-gray">合同始止日期</td>
+          <td>
+            <input type="text" class="layui-input" id="contract_date_range" value="{$date_range|default=''}" placeholder="开始日期 ~ 结束日期" readonly style="width:100%;">
+            <input type="hidden" id="hidden_start" name="start_time" value="{$detail.start_time|default=''}">
+            <input type="hidden" id="hidden_end" name="end_time" value="{$detail.end_time|default=''}">
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">开工日期</td>
+          <td><input type="text" class="layui-input tool-time" name="work_start_time" value="{$detail.work_start_time|default=''}" placeholder="请选择开工日期" readonly></td>
+          <td class="layui-td-gray">竣工日期</td>
+          <td><input type="text" class="layui-input tool-time" name="work_end_time" value="{$detail.work_end_time|default=''}" placeholder="请选择竣工日期" readonly></td>
+          <td class="layui-td-gray">合同工期</td>
+          <td><input type="number" class="layui-input" name="duration" value="{$detail.duration|default=''}" placeholder="天数" style="width:70px;display:inline-block;"> 天</td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray">审核类型</td>
+          <td>
+            <select name="review_type">
+              <option value="0" {:(($detail['review_type']??0)==0?'selected':'')}>请选择</option>
+              <option value="1" {:(($detail['review_type']??0)==1?'selected':'')}>内部审核</option>
+              <option value="2" {:(($detail['review_type']??0)==2?'selected':'')}>外部审核</option>
+            </select>
+          </td>
+          <td class="layui-td-gray">供应商责任人</td>
+          <td><input type="text" class="layui-input" name="supplier_manager" value="{$detail.supplier_manager|default=''}" placeholder="请输入供应商责任人"></td>
+          <td class="layui-td-gray">合同类别</td>
+          <td>
+            <select name="cate_id">
+              <option value="">请选择合同类别</option>
+              {volist name=":get_base_data('ContractCate');" id="vo"}
+              <option value="{$vo.id}" {:($vo['id']==($detail['cate_id']??0)?'selected':'')}>{$vo.title}</option>
+              {/volist}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray-2">合同签订人</td>
+          <td>
+            <input type="text" class="layui-input picker-diy" name="sign_name" value="{$detail.sign_name|default=''}" placeholder="请选择合同签订人" readonly>
+            <input type="hidden" name="sign_uid" value="{$detail.sign_uid|default=0}">
+          </td>
+          <td class="layui-td-gray-2">合同所属部门</td>
+          <td>
+            <input type="text" class="layui-input picker-oa" data-types="department" name="sign_department" value="{$detail.sign_department|default=''}" placeholder="请选择合同所属部门" readonly>
+            <input type="hidden" name="did" value="{$detail.did|default=0}">
+          </td>
+          <td class="layui-td-gray-2">合同保管人</td>
+          <td>
+            <input type="text" class="layui-input picker-admin" name="keeper_name" value="{$detail.keeper_name|default=''}" placeholder="合同保管人" readonly>
+            <input type="hidden" name="keeper_uid" value="{$detail.keeper_uid|default=0}">
+          </td>
+        </tr>
+        <tr>
+          <td class="layui-td-gray-2">备注</td>
+          <td colspan="5"><textarea class="layui-textarea" name="remark" style="height:60px;">{$detail.remark|default=''}</textarea></td>
+        </tr>
+      </table>
+    </form>
+  </div>
+
+  <!-- ===== Step 2: 明细信息 ===== -->
+  <div class="wizard-panel" id="panel2">
+    <div class="section-title">明细信息</div>
+    <div style="padding-bottom:8px;">
+      <span style="margin-right:20px;">不含税合同金额：<strong id="total_notax">0.00</strong> 元</span>
+      <span style="margin-right:20px;">含税合同金额：<strong id="total_tax">0.00</strong> 元</span>
+      <span>税金：<strong id="total_taxamt">0.00</strong> 元</span>
+    </div>
+    <div style="margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <button class="layui-btn layui-btn-sm" id="btnItemAdd"><i class="layui-icon layui-icon-add-1"></i> 增加行</button>
+      <button class="layui-btn layui-btn-sm layui-btn-warm" id="btnItemDel"><i class="layui-icon layui-icon-delete"></i> 删除行</button>
+      <a class="layui-btn layui-btn-sm layui-btn-normal" href="/contract/api/download_item_tpl" target="_blank"><i class="layui-icon layui-icon-download-circle"></i> 下载模板</a>
+      <button class="layui-btn layui-btn-sm layui-btn-normal" id="btnImportItems"><i class="layui-icon layui-icon-upload"></i> 导入数据</button>
+      <input type="file" id="importItemFile" accept=".csv" style="display:none;">
+      <span style="color:#aaa;font-size:12px;">（导入支持 CSV 格式）</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="layui-table" id="itemTable" style="min-width:1200px;">
+        <thead>
+          <tr>
+            <th width="36"><input type="checkbox" id="checkAll"></th>
+            <th width="50">序号</th>
+            <th width="200">清单名称<span class="required-mark">*</span></th>
+            <th width="90">工程量</th>
+            <th width="70">单位</th>
+            <th width="110">不含税单价(元)</th>
+            <th width="110">不含税金额(元)</th>
+            <th width="80">税率(%)</th>
+            <th width="100">税金(元)</th>
+            <th width="110">含税单价(元)</th>
+            <th width="110">含税金额(元)</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody id="itemBody"></tbody>
+      </table>
+    </div>
+    <!-- 附件区 -->
+    <div id="item-attach-area" style="margin-top:16px;">
+      <strong>明细附件</strong>
+      <div id="itemUploadBox" class="layui-row" style="margin-top:8px;"></div>
+      <input type="hidden" id="item_file_ids" value="{$detail.item_file_ids|default=''}">
+    </div>
+  </div>
+
+  <!-- ===== Step 3: 合同条款 ===== -->
+  <div class="wizard-panel" id="panel3">
+    <div class="section-title">合同条款</div>
+    <div style="margin-bottom:8px;">
+      <button class="layui-btn layui-btn-sm" id="btnTermAdd">加行</button>
+      <button class="layui-btn layui-btn-sm layui-btn-warm" id="btnTermDel">删除</button>
+    </div>
+    <table class="layui-table" id="termTable">
+      <thead>
+        <tr>
+          <th width="36"><input type="checkbox" id="checkAllTerm"></th>
+          <th width="50">序号</th>
+          <th width="240">条款名称<span class="required-mark">*</span></th>
+          <th>条款内容</th>
+        </tr>
+      </thead>
+      <tbody id="termBody"></tbody>
+    </table>
+    <!-- 附件区 -->
+    <div id="term-attach-area" style="margin-top:16px;">
+      <strong>条款附件</strong>
+      <div id="termUploadBox" class="layui-row" style="margin-top:8px;"></div>
+      <input type="hidden" id="term_file_ids" value="{$detail.term_file_ids|default=''}">
+    </div>
+  </div>
+</div>
+
+{/block}
+{block name="script"}
+<script>
+var contractId = {$detail.id|default=0};
+var currentStep = 1;
+const moduleInit = ['tool','oaPicker','laydatePlus','uploadPlus'];
+
+function gouguInit(){
+  var tool = layui.tool, form = layui.form, laydate = layui.laydate, laydatePlus = layui.laydatePlus, oaPicker = layui.oaPicker, uploadPlus = layui.uploadPlus;
+
+  // 员工选择（合同签订人、保管人）
+  $('body').on('click','.picker-diy,.picker-admin',function(){
+    var that=$(this);
+    oaPicker && oaPicker.employeeInit({ids:that.next().val()+'',names:that.val()+'',type:1,callback:function(data){
+      var ids=[],names=[];
+      for(var i=0;i<data.length;i++){ids.push(data[i].id);names.push(data[i].name);}
+      that.val(names.join(','));that.next().val(ids.join(','));
+    }});
+  });
+  // 部门选择
+  $('body').on('click','.picker-oa[data-types="department"]',function(){
+    var that=$(this);
+    oaPicker && oaPicker.pickerInit({type:1,types:'department',ids:[],titles:[],callback:function(data){
+      var m=data[0]||{}; that.val(m.title||''); that.next().val(m.id||0);
+    }});
+  });
+  // 项目选择
+  $('body').on('click','.picker-oa[data-types="project"]',function(){
+    var that=$(this);
+    oaPicker && oaPicker.pickerInit({type:1,types:'project',ids:[],titles:[],callback:function(data){
+      var m=data[0]||{}; that.val(m.name||m.title||''); that.next().val(m.id||0);
+    }});
+  });
+
+  // 日期选择
+  laydatePlus && new laydatePlus({target:'sign_time'});
+  laydatePlus && new laydatePlus({target:'work_start_time'});
+  laydatePlus && new laydatePlus({target:'work_end_time'});
+  var laydate = layui.laydate;
+  laydate && laydate.render({
+    elem: '#contract_date_range',
+    range: true,
+    format: 'yyyy-MM-dd',
+    done: function(val){
+      if(val){ var p=val.split(' - '); $('#hidden_start').val(p[0]||''); $('#hidden_end').val(p[1]||''); }
+    }
+  });
+
+  // Step 1 保存
+  function saveStep1(callback){
+    var formData = form.val('formStep1');
+    tool.post('/contract/contract/add', formData, function(e){
+      layer.msg(e.msg);
+      if(e.code == 0){
+        contractId = e.data.id || contractId;
+        $('[name="id"]').val(contractId);
+        $('[name="scene"]').val('edit');
+        if(callback) callback();
+      }
+    });
+  }
+
+  // Step 2 保存
+  function saveStep2(callback){
+    var items = collectItems();
+    var fileIds = $('#item_file_ids').val();
+    tool.post('/contract/api/save_items',{contract_id:contractId, items:items, item_file_ids:fileIds},function(e){
+      layer.msg(e.msg);
+      if(e.code==0 && callback) callback();
+    });
+  }
+
+  // Step 3 保存
+  function saveStep3(callback){
+    var terms = collectTerms();
+    var fileIds = $('#term_file_ids').val();
+    tool.post('/contract/api/save_terms',{contract_id:contractId, terms:terms, term_file_ids:fileIds},function(e){
+      layer.msg(e.msg);
+      if(e.code==0 && callback) callback();
+    });
+  }
+
+  // 收集 items 行数据
+  function collectItems(){
+    var rows = [];
+    $('#itemBody tr').each(function(){
+      var r = {};
+      r.name         = $(this).find('[data-col="name"]').val();
+      r.quantity     = $(this).find('[data-col="quantity"]').val()||0;
+      r.unit         = $(this).find('[data-col="unit"]').val();
+      r.unit_price   = $(this).find('[data-col="unit_price"]').val()||0;
+      r.amount       = $(this).find('[data-col="amount"]').val()||0;
+      r.tax_rate     = $(this).find('[data-col="tax_rate"]').val()||0;
+      r.tax_amount   = $(this).find('[data-col="tax_amount"]').val()||0;
+      r.unit_price_tax = $(this).find('[data-col="unit_price_tax"]').val()||0;
+      r.amount_tax   = $(this).find('[data-col="amount_tax"]').val()||0;
+      r.remark       = $(this).find('[data-col="remark"]').val();
+      rows.push(r);
+    });
+    return rows;
+  }
+
+  // 收集 terms 行数据
+  function collectTerms(){
+    var rows = [];
+    $('#termBody tr').each(function(){
+      rows.push({ name: $(this).find('[data-col="name"]').val(), content: $(this).find('[data-col="content"]').val() });
+    });
+    return rows;
+  }
+
+  // 添加明细行
+  function addItemRow(d){
+    d = d || {};
+    var idx = $('#itemBody tr').length + 1;
+    var tr = '<tr>'
+      + '<td><input type="checkbox" class="item-chk"></td>'
+      + '<td class="text-center">' + idx + '</td>'
+      + '<td><input type="text" class="layui-input" data-col="name" value="'+(d.name||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="quantity" value="'+(d.quantity||'')+'"></td>'
+      + '<td><input type="text" class="layui-input" data-col="unit" value="'+(d.unit||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="unit_price" value="'+(d.unit_price||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="amount" value="'+(d.amount||'')+'"></td>'
+      + '<td><input type="number" class="layui-input item-calc" data-col="tax_rate" value="'+(d.tax_rate||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="tax_amount" value="'+(d.tax_amount||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="unit_price_tax" value="'+(d.unit_price_tax||'')+'"></td>'
+      + '<td><input type="number" class="layui-input" data-col="amount_tax" value="'+(d.amount_tax||'')+'"></td>'
+      + '<td><input type="text" class="layui-input" data-col="remark" value="'+(d.remark||'')+'"></td>'
+      + '</tr>';
+    $('#itemBody').append(tr);
+    recalcTotals();
+  }
+
+  // 添加条款行
+  function addTermRow(d){
+    d = d || {};
+    var idx = $('#termBody tr').length + 1;
+    var tr = '<tr>'
+      + '<td><input type="checkbox" class="term-chk"></td>'
+      + '<td class="text-center">' + idx + '</td>'
+      + '<td><input type="text" class="layui-input" data-col="name" value="'+(d.name||'')+'"></td>'
+      + '<td><textarea class="layui-textarea" data-col="content" style="min-height:50px;">'+(d.content||'')+'</textarea></td>'
+      + '</tr>';
+    $('#termBody').append(tr);
+  }
+
+  // 金额联动计算
+  $(document).on('change blur','#itemBody .item-calc',function(){
+    var tr = $(this).closest('tr');
+    var qty = parseFloat(tr.find('[data-col="quantity"]').val())||0;
+    var up  = parseFloat(tr.find('[data-col="unit_price"]').val())||0;
+    var tr_ = parseFloat(tr.find('[data-col="tax_rate"]').val())||0;
+    var amt = (qty * up).toFixed(2);
+    var tax = (amt * tr_ / 100).toFixed(2);
+    var upt = up*(1+tr_/100);
+    var amt_tax = (qty * upt).toFixed(2);
+    tr.find('[data-col="amount"]').val(amt);
+    tr.find('[data-col="tax_amount"]').val(tax);
+    tr.find('[data-col="unit_price_tax"]').val(upt.toFixed(4));
+    tr.find('[data-col="amount_tax"]').val(amt_tax);
+    recalcTotals();
+  });
+
+  function recalcTotals(){
+    var notax=0,tax=0,total=0;
+    $('#itemBody tr').each(function(){
+      notax += parseFloat($(this).find('[data-col="amount"]').val())||0;
+      tax   += parseFloat($(this).find('[data-col="tax_amount"]').val())||0;
+      total += parseFloat($(this).find('[data-col="amount_tax"]').val())||0;
+    });
+    $('#total_notax').text(notax.toFixed(2));
+    $('#total_taxamt').text(tax.toFixed(2));
+    $('#total_tax').text(total.toFixed(2));
+  }
+
+  // 步骤切换
+  function goStep(n){
+    currentStep = n;
+    $('.wizard-panel').removeClass('active');
+    $('#panel'+n).addClass('active');
+    // 更新步骤条
+    $('[data-step]').each(function(){
+      var s = parseInt($(this).data('step'));
+      $(this).find('.step-circle').text(s);
+      if(s < n){ $(this).addClass('done').removeClass('active'); $(this).find('.step-circle').html('✓'); }
+      else if(s === n){ $(this).addClass('active').removeClass('done'); $(this).find('.step-circle').text(s); }
+      else{ $(this).removeClass('active done'); }
+    });
+    // 线条颜色
+    $('#line12').css('background', n > 1 ? '#5FB878' : '#ddd');
+    $('#line23').css('background', n > 2 ? '#5FB878' : '#ddd');
+    // 按钮显隔
+    $('#btnPrev').toggle(n > 1);
+    $('#btnNext').toggle(n < 3);
+    $('#btnAttach').toggle(n > 1);
+    // 附件按钮绑定
+    if(n === 2){ initItemAttach(uploadPlus); }
+    if(n === 3){ initTermAttach(uploadPlus); }
+    // 加载已有数据
+    if(n === 2 && contractId > 0 && $('#itemBody tr').length === 0){ loadItems(); }
+    if(n === 3 && contractId > 0 && $('#termBody tr').length === 0){ loadTerms(); }
+  }
+
+  function loadItems(){
+    $.get('/contract/api/get_items',{contract_id:contractId},function(e){
+      if(e.code==0 && e.data.length){ $.each(e.data,function(i,d){ addItemRow(d); }); }
+    });
+  }
+  function loadTerms(){
+    $.get('/contract/api/get_terms',{contract_id:contractId},function(e){
+      if(e.code==0 && e.data.length){ $.each(e.data,function(i,d){ addTermRow(d); }); }
+    });
+  }
+
+  var itemAttachInited = false, termAttachInited = false;
+  function initItemAttach(uploadPlus){
+    if(itemAttachInited) return; itemAttachInited=true;
+    if(!uploadPlus) return;
+    new uploadPlus({ target:'btnAttach', targetBox:'itemUploadBox', attachment:{
+      type:1, uidDelete:true,
+      ajaxSave:function(res){
+        var ids = ($('#item_file_ids').val()?$('#item_file_ids').val()+',':'')+res.data.id;
+        $('#item_file_ids').val(ids);
+        tool.post('/contract/api/save_items',{contract_id:contractId,item_file_ids:ids},{});
+      },
+      ajaxDelete:function(fid){}
+    }});
+  }
+  function initTermAttach(uploadPlus){
+    if(termAttachInited) return; termAttachInited=true;
+    if(!uploadPlus) return;
+    new uploadPlus({ target:'btnAttach', targetBox:'termUploadBox', attachment:{
+      type:1, uidDelete:true,
+      ajaxSave:function(res){
+        var ids = ($('#term_file_ids').val()?$('#term_file_ids').val()+',':'')+res.data.id;
+        $('#term_file_ids').val(ids);
+        tool.post('/contract/api/save_terms',{contract_id:contractId,term_file_ids:ids},{});
+      },
+      ajaxDelete:function(fid){}
+    }});
+  }
+
+  // 按钮事件
+  $('#btnNext').on('click', function(){
+    if(currentStep === 1){
+      form.submit('formStep1');
+    } else if(currentStep === 2){
+      if(contractId > 0){ saveStep2(function(){ goStep(3); }); } else { goStep(3); }
+    }
+  });
+  $('#btnPrev').on('click', function(){ goStep(currentStep - 1); });
+  $('#btnSave').on('click', function(){
+    if(currentStep === 1){ saveStep1(null); }
+    else if(currentStep === 2){ saveStep2(null); }
+    else if(currentStep === 3){ saveStep3(function(){ layer.msg('保存成功'); }); }
+  });
+
+  // Step 1 表单提交
+  form.on('submit(formStep1)', function(data){
+    tool.post('/contract/contract/add', data.field, function(e){
+      layer.msg(e.msg);
+      if(e.code == 0){
+        contractId = e.data ? (e.data.id || contractId) : contractId;
+        $('[name="id"]').val(contractId);
+        $('[name="scene"]').val('edit');
+        goStep(2);
+      }
+    });
+    return false;
+  });
+
+  // 导入数据
+  $('#btnImportItems').on('click', function(){ $('#importItemFile').click(); });
+  $('#importItemFile').on('change', function(){
+    var file = this.files[0];
+    if(!file) return;
+    var fd = new FormData();
+    fd.append('file', file);
+    var load = layer.load(1);
+    $.ajax({
+      url: '/contract/api/import_items',
+      type: 'POST', data: fd, processData: false, contentType: false,
+      success: function(e){
+        layer.close(load);
+        if(e.code==0 && e.data && e.data.length){
+          layer.confirm('将导入 '+e.data.length+' 条数据', {btn:['覆盖现有','追加']} ,
+            function(i){ layer.close(i); $('#itemBody').empty(); $.each(e.data,function(k,d){addItemRow(d);}); },
+            function(i){ layer.close(i); $.each(e.data,function(k,d){addItemRow(d);}); }
+          );
+        } else { layer.msg(e.msg||'导入失败，请检查 CSV 格式'); }
+      },
+      error: function(){ layer.close(load); layer.msg('请求失败'); }
+    });
+    $(this).val('');
+  });
+
+  // 增减行
+  $('#btnItemAdd').on('click', function(){ addItemRow(); });
+  $('#btnItemDel').on('click', function(){
+    $('#itemBody .item-chk:checked').closest('tr').remove();
+    recalcTotals();
+  });
+  $('#checkAll').on('change',function(){ $('#itemBody .item-chk').prop('checked',this.checked); });
+  $('#btnTermAdd').on('click', function(){ addTermRow(); });
+  $('#btnTermDel').on('click', function(){ $('#termBody .term-chk:checked').closest('tr').remove(); });
+  $('#checkAllTerm').on('change',function(){ $('#termBody .term-chk').prop('checked',this.checked); });
+
+  // 编辑模式：已有 contractId 时直接从 step1 初始化
+  if(contractId > 0){
+    $('[name="scene"]').val('edit');
+  }
+}
+</script>
+{/block}

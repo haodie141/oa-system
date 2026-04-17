@@ -1,0 +1,511 @@
+{extend name="../../base/view/common/base" /}
+{block name="style"}
+<style>
+.layui-tab-title .layui-this{background-color:#fff;}
+.layui-tab-card,.layui-card{box-shadow:0 0 0 0 rgb(0 0 0 / 10%); border-radius:0; border-top:none;}
+#checkBox .pb-2{display:none;}
+</style>
+{/block}
+<!-- 主体 -->
+{block name="body"}
+<div class="p-page">
+	<h3 class="pb-2">分包合同详情</h3>
+	<table class="layui-table layui-table-form" style="table-layout:fixed;width:100%;">
+		<colgroup><col style="width:110px"><col><col style="width:110px"><col><col style="width:110px"><col></colgroup>
+		<tr>
+			<td class="layui-td-gray">单据编号</td>
+			<td>{$detail.serial_no|default='-'}</td>
+			<td class="layui-td-gray">合同编号</td>
+			<td colspan="3">{$detail.code}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">合同名称</td>
+			<td colspan="3">{$detail.name}</td>
+			<td class="layui-td-gray">甲方</td>
+			<td>{$detail.subject_title}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">父承包合同</td>
+			<td colspan="2">
+				{gt name="$detail.parent_id" value="0"}
+				{$detail.parent_name} <span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/contract/contract/view?id={$detail.parent_id}">详情</span>
+				{else/} - {/gt}
+			</td>
+			<td class="layui-td-gray">工程名称</td>
+			<td colspan="2">
+				{gt name="$detail.project_id" value="0"}
+				{$detail.project_name} <span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/project/index/view?id={$detail.project_id}">详情</span>
+				{else/} - {/gt}
+			</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">乙方</td>
+			<td colspan="5">{$detail.customer}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">签订日期</td>
+			<td>{notempty name="$detail.sign_time"}{$detail.sign_time}{else/}-{/notempty}</td>
+			<td class="layui-td-gray">合同始止日期</td>
+			<td colspan="3">{$detail.start_time} 至 {$detail.end_time}</td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">合同工期</td>
+			<td>{$detail.duration|default=0} 天</td>
+			<td class="layui-td-gray">审核类型</td>
+			<td>{if $detail.review_type==1}内部审核{elseif $detail.review_type==2}外部审核{else}-{/if}</td>
+			<td class="layui-td-gray"></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray-2">合同所属部门</td>
+			<td>{$detail.sign_department|default=$detail.department_company_name|default='-'}</td>
+			<td class="layui-td-gray"></td>
+			<td></td>
+			<td class="layui-td-gray"></td>
+			<td></td>
+		</tr>
+		{notempty name="$detail.file_ids"}
+		<tr>
+			<td class="layui-td-gray">合同上传</td>
+			<td colspan="5">
+				<div class="layui-row">
+					{volist name="$detail.file_array" id="vo"}
+					<div class="layui-col-md4">{:file_card($vo,'view')}</div>
+					{/volist}
+				</div>
+			</td>
+		</tr>
+		{/notempty}
+		<tr>
+			<td class="layui-td-gray-2">备注</td>
+			<td colspan="5">{$detail.remark|default='-'}</td>
+		</tr>
+		
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>合同内容</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">不含税金额</td>
+			<td><strong class="green">{$detail.no_tax_cost|default='0.00'}</strong> 元</td>
+			<td class="layui-td-gray">税金</td>
+			<td><strong class="green">{$detail.tax|default='0.00'}</strong> 元</td>
+			<td class="layui-td-gray">含税金额</td>
+			<td><strong class="green">{$detail.cost|default='0.00'}</strong> 元</td>
+		</tr>
+		{notempty name="contract_items"}
+		<tr>
+			<td colspan="6" style="padding:0;">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<thead>
+						<tr>
+							<th width="50" style="text-align:center">序号</th>
+							<th>清单名称</th>
+							<th width="80">工程量</th>
+							<th width="60">单位</th>
+							<th width="90">不含税单价</th>
+							<th width="90">不含税金额</th>
+							<th width="70">税率(%)</th>
+							<th width="80">税金(元)</th>
+							<th width="90">含税单价</th>
+							<th width="90">含税金额</th>
+							<th>备注</th>
+						</tr>
+					</thead>
+					<tbody>
+						{volist name="contract_items" id="v" key="k"}
+						<tr>
+							<td style="text-align:center">{$k}</td>
+							<td>{$v.name}</td>
+							<td>{$v.quantity|floatval}</td>
+							<td>{$v.unit}</td>
+							<td>{$v.unit_price}</td>
+							<td>{$v.amount}</td>
+							<td>{$v.tax_rate|floatval}</td>
+							<td>{$v.tax_amount}</td>
+							<td>{$v.unit_price_tax}</td>
+							<td>{$v.amount_tax}</td>
+							<td>{$v.remark}</td>
+						</tr>
+						{/volist}
+					</tbody>
+				</table>
+			</td>
+		</tr>
+		{/notempty}
+		
+		{notempty name="contract_terms"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>合同条款</strong></td>
+		</tr>
+		<tr>
+			<td colspan="6" style="padding:0;">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<thead>
+						<tr>
+							<th width="50" style="text-align:center">序号</th>
+							<th width="240">条款名称（如结算条款、质保金条款这类）</th>
+							<th>条款内容</th>
+						</tr>
+					</thead>
+					<tbody>
+						{volist name="contract_terms" id="v" key="k"}
+						<tr>
+							<td style="text-align:center">{$k}</td>
+							<td>{$v.name}</td>
+							<td>{$v.content|nl2br}</td>
+						</tr>
+						{/volist}
+					</tbody>
+				</table>
+			</td>
+		</tr>
+		{/notempty}
+
+		{php}
+			$item_file_array = !empty($detail['item_file_ids']) ? \think\facade\Db::name('File')->where('id','in',$detail['item_file_ids'])->select()->toArray() : [];
+			$term_file_array = !empty($detail['term_file_ids']) ? \think\facade\Db::name('File')->where('id','in',$detail['term_file_ids'])->select()->toArray() : [];
+		{/php}
+		{notempty name="item_file_array"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>相关附件</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">明细附件</td>
+			<td colspan="5">
+				<div class="layui-row">
+					{volist name="item_file_array" id="vo"}
+					<div class="layui-col-md3">{:file_card($vo,'view')}</div>
+					{/volist}
+				</div>
+			</td>
+		</tr>
+		{/notempty}
+		{notempty name="term_file_array"}
+		<tr>
+			<td colspan="6" style="background:#fafafa;"><strong>相关附件</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">条款附件</td>
+			<td colspan="5">
+				<div class="layui-row">
+					{volist name="term_file_array" id="vo"}
+					<div class="layui-col-md3">{:file_card($vo,'view')}</div>
+					{/volist}
+				</div>
+			</td>
+		</tr>
+		{/notempty}
+		{notempty name="$detail.remark"}
+		<tr>
+			<td colspan="6"><strong>备注信息</strong></td>
+		</tr>
+		<tr>
+			<td colspan="6">{$detail.remark}</td>
+		</tr>
+		{/notempty}
+		
+		{notempty name="$detail.invoice"}
+		<tr>
+			<td colspan="6"><strong>申请开票记录</strong>『 已申请开票金额：<strong class="green">{$detail.has_invoice}</strong> 元，未申请开票金额：<strong class="red">{$detail.no_invoice}</strong> 元 』</td>
+		</tr>
+		<tr>
+			<td colspan="6">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<tr>
+						<th style="width:60px;">序号</th>
+						<th style="width:150px;">发票金额(元)</th>
+						<th style="width:150px;">发票状态</th>
+						<th style="width:200px;">发票号码</th>
+						<th style="width:150px;">发票日期</th>
+						<th style="width:100px;">回款状态</th>
+						<th style="width:100px;">申请人</th>
+						<th style="width:150px;">申请时间</th>
+						<th style="width:60px;">操作</th>
+					</tr>
+					{volist name="$detail.invoice" id="vo"}
+					<tr>
+						<td>{$vo.id}</td>
+						<td><span class="green">{$vo.amount}</span></td>
+						{eq name="$vo.open_status" value="1"}
+						<td><span class="green">已开具</span></td>
+						<td>{$vo.code}</td>
+						<td>{$vo.open_time|date='Y-m-d'}</td>
+						{else/}
+						<td><span class="red">未开具</span></td>
+						<td>-</td>
+						<td>-</td>								
+						{/eq}
+						<td>
+							{eq name="$vo.enter_status" value="0"}<span class="red">未回款</span>{/eq}
+							{eq name="$vo.enter_status" value="1"}<span class="blue">部分回款</span>{/eq}
+							{eq name="$vo.enter_status" value="2"}<span class="green">全部回款</span>{/eq}
+						</td>
+						<td>{$vo.admin}</td>
+						<td>{$vo.create_time | date='Y-m-d H:i:s'}</td>
+						<td><span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/finance/invoice/view?id={$vo.id}">详情</span></td>
+					</tr>
+					{/volist}
+				</table>
+			</td>
+		</tr>
+		{/notempty}
+		
+		{notempty name="$detail.income"}
+		<tr>
+			<td colspan="6"><strong>回款记录</strong>『 已回款金额：<strong class="green">{$detail.has_income}</strong> 元，未回款金额：<strong class="red">{$detail.no_income}</strong> 元 』</td>
+		</tr>
+		<tr>
+			<td colspan="6">
+				<table class="layui-table layui-table-min" style="margin:0;">
+					<tr>
+						<th style="width:60px;">序号</th>
+						<th style="width:150px;">到帐金额(元)</th>
+						<th style="width:200px;">到账日期</th>
+						<th style="width:100px;">到账操作人</th>
+						<th style="width:150px;">操作时间</th>
+						<th style="width:60px;">操作</th>
+					</tr>
+					{volist name="$detail.income" id="vo"}
+					<tr>
+						<td>{$vo.id}</td>
+						<td><span class="green">{$vo.amount}</span></td>
+						<td>{$vo.enter_time | date='Y-m-d'}</td>
+						<td>{$vo.admin}</td>
+						<td>{$vo.create_time | date='Y-m-d H:i:s'}</td>
+						<td><span class="layui-btn layui-btn-normal layui-btn-xs side-a" data-href="/finance/income/view?id={$vo.invoice_id}">详情</span></td>
+					</tr>
+					{/volist}
+				</table>
+			</td>
+		</tr>
+		{/notempty}		
+		
+		<tr>
+			<td colspan="6"><strong>合同情况</strong></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">录入人</td>
+			<td>{$detail.admin_name} </td>
+			<td class="layui-td-gray">录入时间</td>
+			<td colspan="3">{$detail.create_time}</td>
+		</tr>
+		{gt name="$detail.archive_time" value="0"}
+		<tr>
+			<td class="layui-td-gray">归档状态</td>
+			<td>
+				<span class="red">已归档</span>
+				{if ($auth == 1) }
+				<span class="layui-btn layui-btn-danger layui-btn-xs ml-4" data-event="archive" data-status="0">反确认归档</span>
+				{/if}
+			</td>
+			<td class="layui-td-gray">归档人</td>
+			<td>{$detail.archive_name} </td>
+			<td class="layui-td-gray">归档时间</td>
+			<td>{$detail.archive_time|date='Y-m-d H:i:s'}</td>
+		{else/}
+			<td class="layui-td-gray">归档状态</td>
+			<td colspan="5">
+				<span class="green">未归档</span>
+				{if ($auth == 1) AND ($detail.check_status == 2) }
+				<span class="layui-btn layui-btn-xs ml-4" data-event="archive" data-status="1">确认归档</span>
+				{/if}
+			</td>
+		</tr>
+		{/gt}
+			
+		{gt name="$detail.stop_time" value="0"}
+		<tr>
+			<td class="layui-td-gray">中止人</td>
+			<td>{$detail.stop_name}</td>
+			<td class="layui-td-gray">中止时间</td>
+			<td>{$detail.stop_time|date='Y-m-d H:i:s'}</td>
+			<td colspan="2"><span class="red">已中止</span></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray">中止备注</td>
+			<td colspan="5">{$detail.stop_remark|default='-'}</td>
+		</tr>
+		{/gt}
+			
+		{gt name="$detail.void_time" value="0"}
+		<tr>
+			<td class="layui-td-gray">作废人</td>
+			<td>{$detail.void_name}</td>
+			<td class="layui-td-gray">作废时间</td>
+			<td>{$detail.void_time|date='Y-m-d H:i:s'}</td>
+			<td colspan="2"><span class="red">已作废</span></td>
+		</tr>
+		<tr>
+			<td class="layui-td-gray-2">作废备注</td>
+			<td colspan="5">{$detail.void_remark|default='-'}</td>
+		</tr>
+		{/gt}
+		
+		<tr>
+			<td class="layui-td-gray">
+				<div>盖章合同文件</div>
+				<div><button type="button" class="layui-btn layui-btn-xs" id="uploadBtn">文件上传</button></div>
+			</td>
+			<td colspan="5">
+				<div class="row" id="uploadBox">
+				<input type="hidden" data-type="file" name="seal_ids" value="{$detail.seal_ids|default=''}">
+				{volist name="$detail.seal_array" id="vo"}
+				<div class="layui-col-md4" id="file_{$vo.id}">{:file_card($vo)}</div>
+				{/volist}
+				</div>
+			</td>
+	   </tr>
+	</table>
+				
+	<div class="layui-tab layui-tab-card" style="margin:0; background-color:#fff;" lay-filter="contract" id="contractTab">
+		<ul class="layui-tab-title">
+			<li class="layui-this" data-load="true">审批信息</li>
+			<li>操作记录</li>
+		</ul>
+		<div class="layui-tab-content" style="padding:0;">
+			<div class="layui-tab-item layui-show" style="padding-top:12px; background-color:#fff;">	
+				{if ($detail.stop_time == 0) AND ($detail.void_time == 0) }
+				<div id="checkBox" data-status="{$detail.check_status}" data-id="{$detail.id}" data-checkflowid="{$detail.check_flow_id}" class="px-3 pb-3"></div>
+				{/if}	
+			</div>
+			<div class="layui-tab-item">
+				{include file="/contract/view_log" /}
+			</div>
+		</div>
+	</div>
+</div>
+{/block}
+<!-- /主体 -->
+<!-- 脚本 -->
+{block name="script"}
+<script>
+	var contract_id = {$detail.id};
+	var auth = {$auth};
+	var archive = {$detail.archive_time};
+	var moduleInit = ['tool','oaCheck','oaPicker','oaEdit','uploadPlus'];
+	let checking_btn='';
+	function gouguInit() {
+		var tool = layui.tool,element = layui.element,oaCheck=layui.oaCheck,oaPicker=layui.oaPicker,uploadPlus=layui.uploadPlus;	
+		
+		var attachment = new uploadPlus({
+			"attachment":{
+				"uidDelete":true,
+				"ajaxSave":function(res){
+					$.ajax({
+						url: "/contract/api/contract_seal_ids",
+						type:'post',
+						data:{
+							'id':contract_id,
+							'seal_ids':res,
+						},
+						success: function (e) {
+							layer.msg(e.msg);
+							if (e.code == 0) {
+								setTimeout(function(){
+									location.reload();
+								},1000)							
+							}
+						}
+					})
+				},
+				"ajaxDelete":function(res){
+					$.ajax({
+						url: "/contract/api/contract_seal_ids",
+						type:'post',
+						data:{
+							'id':contract_id,
+							'seal_ids':res,
+						},
+						success: function (e) {
+							layer.msg(e.msg);
+							if (e.code == 0) {
+								setTimeout(function(){
+									location.reload();
+								},1000)							
+							}
+						}
+					})
+				}
+			}
+		})
+		
+		element.on('tab(contract)', function(data){
+			let index = data.index;
+			if(index == 1){
+				log();	
+			}
+		});
+		
+		oaCheck.init({
+			check_name:'subcontract',
+			checking_btn:checking_btn,
+			check_reversed :function(){
+			
+			}
+		});
+
+		let eventCallback = function (e) {
+			layer.msg(e.msg);
+			parent.layui.pageTable.reload();
+			setTimeout(function(){
+				location.reload();
+			},1200)					
+		}
+		
+		//选择合同保管人弹窗	
+		$('body').on('click','#keeper',function () {
+			let that = $(this);
+			let ids=$(this).data('ids')+'',names = $(this).data('names')+'';
+			oaPicker.employeeInit({
+				ids:ids,
+				names:names,
+				type:1,
+				callback:function(data){
+					let select_id=[],select_name=[];
+					for(var a=0; a<data.length;a++){
+						select_id.push(data[a].id);
+						select_name.push(data[a].name);
+					}
+					tool.post("/contract/subcontract/add", {'id':contract_id,'keeper_uid':select_id.join(','),'scene':'change'}, eventCallback);
+				}
+			});
+		});
+	
+		//选择共享成员弹窗	
+		$('body').on('click','#shares',function () {
+			let that = $(this);
+			let ids=$(this).data('ids')+'',names = $(this).data('names')+'';
+			oaPicker.employeeInit({
+				ids:ids,
+				names:names,
+				type:2,
+				callback:function(data){
+					let select_id=[],select_name=[];
+					for(var a=0; a<data.length;a++){
+						select_id.push(data[a].id);
+						select_name.push(data[a].name);
+					}
+					tool.post("/contract/subcontract/add", {'id':contract_id,'share_ids':select_id.join(','),'scene':'change'}, eventCallback);
+				}
+			});
+		});
+		
+		//归档操作
+		$('body').on('click','[data-event="archive"]',function(){
+			let status = $(this).data('status');
+			let tips = '合同归档后将不能进行任何数据操作，确定要提交归档?';
+			if(status==0){
+				tips = '确定要反归档操作?';
+			}
+			layer.confirm(tips, {
+				icon: 3,
+				title: '提示'
+			}, function(index) {
+				tool.post("/contract/api/contract_archive", {id: contract_id,archive_status:status}, eventCallback);
+				layer.close(index);
+			});
+		})
+	}
+</script>
+{/block}
+<!-- /脚本 -->

@@ -44,7 +44,7 @@ class PersonalQuit extends Model
 				$item->name = $userinfo['name'];
 				$item->department = Db::name('Department')->where('id',$userinfo['did'])->value('title');
 				$item->position = Db::name('Position')->where('id',$userinfo['position_id'])->value('title');
-				
+				$item->company_name = $item->company_id > 0 ? Db::name('Enterprise')->where('id',$item->company_id)->value('title') : '-';
 				$item->admin_name = Db::name('Admin')->where('id','=',$item->admin_id)->value('name');
 				$item->lead_admin_name = Db::name('Admin')->where('id','=',$item->lead_admin_id)->value('name');
 				$item->connect_name = Db::name('admin')->where(['id' => $item->connect_id])->value('name');
@@ -105,7 +105,7 @@ class PersonalQuit extends Model
 		$info['name'] = $userinfo['name'];
 		$info['department'] = Db::name('Department')->where('id',$userinfo['did'])->value('title');
 		$info['position'] = Db::name('Position')->where('id',$userinfo['position_id'])->value('title');
-		
+		$info['company_name'] = !empty($info['company_id']) ? Db::name('Enterprise')->where('id',$info['company_id'])->value('title') : '-';
 		$info['admin_name'] = Db::name('Admin')->where('id','=',$info['admin_id'])->value('name');
 		$info['lead_admin_name'] = Db::name('Admin')->where('id','=',$info['lead_admin_id'])->value('name');
 		$connect_uids_name = Db::name('Admin')->where([['id','in', $info['connect_uids']]])->column('name');
